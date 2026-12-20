@@ -1,0 +1,4 @@
+interface:
+  display_name: "可动头像制作 · live2dskill"
+  short_description: "用设定图制作 Keshin2D 中文可动头像，验收 34 组表情口型和帧率"
+  default_prompt: "按 $live2dskill 做，素材在："
