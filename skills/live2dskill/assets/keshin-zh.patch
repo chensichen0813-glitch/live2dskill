@@ -1,0 +1,2329 @@
+diff --git a/index.html b/index.html
+--- a/index.html
++++ b/index.html
+@@ -1,14 +1,14 @@
+ <!doctype html>
+-<html lang="ja">
++<html lang="zh-CN">
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Keshin2D</title>
+-<meta name="description" content="キャラクターの絵を、ブラウザで動かす 2D アバター。マウス・Web カメラ・マイクで動かせます。">
++<meta name="description" content="用鼠标、摄像头和麦克风，让 2D 角色在浏览器中跟随你的动作。">
+ <!-- リンクを貼ったときに出る、見出しと絵（デモのページ用。別の場所に置くときは、og:image の URL を、その場所のものに替える） -->
+ <meta property="og:type" content="website">
+ <meta property="og:title" content="Keshin2D（化身 2D）">
+-<meta property="og:description" content="キャラクターの絵を、ブラウザで動かす 2D アバター">
++<meta property="og:description" content="在浏览器中操控你的 2D 角色">
+ <meta property="og:image" content="https://rotejin.github.io/Keshin2D/docs/images/social_preview.jpg">
+ <meta name="twitter:card" content="summary_large_image">
+ <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23b9a3f0%22/%3E%3Ccircle cx=%2211%22 cy=%2215%22 r=%222.5%22 fill=%22%23333%22/%3E%3Ccircle cx=%2221%22 cy=%2215%22 r=%222.5%22 fill=%22%23333%22/%3E%3C/svg%3E">
+@@ -24,7 +24,7 @@
+   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+ 
+   /* ---- 操作パネル（左の縦長）。上から: ふだん使う物 → 好みに合わせる → キャラを作る人向け */
+-  #ui { position: absolute; top: 10px; left: 10px; width: 304px; max-height: calc(100% - 20px); overflow: auto; scrollbar-width: thin;
++  #ui { position: absolute; top: 10px; left: 10px; width: min(304px, 100% - 20px); max-height: calc(100% - 20px); overflow: auto; scrollbar-width: thin;
+         background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; box-sizing: border-box;
+         box-shadow: 0 10px 34px rgba(0, 0, 0, .28); backdrop-filter: blur(8px); }
+   .uihead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+@@ -117,12 +117,36 @@
+   body:not(.mode-manual) #dirback { display: none; }   /* 「止めるのをやめる」は、向きを手で止めているときだけ */
+   body.noui #ui, body.noui #cam { display: none !important; }
+   body.noui.peek:not(.pure) #showui { display: block; }
++
++  html:lang(zh-CN) body { font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
++  html:lang(zh-CN) #ui h2 { font-size: 12px; letter-spacing: .04em; color: #b9bfd1; }
++  html:lang(zh-CN) #exprs .favs, html:lang(zh-CN) #exprs.open .more { display: grid; gap: 5px; }
++  html:lang(zh-CN) #exprs .favs { grid-template-columns: repeat(3, 1fr) 1.2fr; }
++  html:lang(zh-CN) #exprs .more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  html:lang(zh-CN) #exprs button { padding: 5px 2px; }
++  html:lang(zh-CN) #exprs h3 { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 7px; }
++  html:lang(zh-CN) #author label.sl:has(input[type=range]) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; margin: 7px 0 10px; }
++  html:lang(zh-CN) #author label.sl input[type=range] { grid-column: 1 / -1; grid-row: 2; margin: 0; }
++  html:lang(zh-CN) #author label.sl span:last-child { color: var(--accent2); }
++  html:lang(zh-CN) .hint { overflow-wrap: anywhere; }
++  /* On portrait screens keep the face above the controls. OBS (ui=0) stays clean. */
++  @media (max-width: 660px) and (orientation: portrait) {
++    #ui { top: auto; bottom: 8px; width: calc(100% - 20px); max-height: 32%; scroll-padding-top: 50px; }
++    .uihead { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 8px; padding: 9px 14px;
++              background: #20212b; border-bottom: 1px solid var(--line); }
++    #cam { top: 10px; bottom: auto; width: min(28vw, 160px); }
++    body.noui:not(.pure) #showui { display: block; }
++  }
++  @media (max-width: 310px) {
++    html:lang(zh-CN) #exprs .favs, html:lang(zh-CN) #exprs .more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++    label.sl { grid-template-columns: 92px minmax(0, 1fr) 34px; }
++  }
+ </style>
+ </head>
+ <body class="bg-room">
+ <canvas id="view"></canvas>
+ <video id="cam" playsinline muted></video>
+-<div id="ui">
++<div id="ui" hidden>
+   <div class="uihead">
+     <span class="brand">Keshin2D<small id="modelname"></small></span>
+     <select id="modelsel" title="モデルを切り替えます" hidden></select>
+@@ -136,7 +160,7 @@
+     <button data-mode="demo" title="ひとり芝居を、くり返し再生します">おまかせ</button>
+   </div>
+   <div class="row" id="camopts"><label class="chk"><input type="checkbox" id="mirror" checked> 鏡写し（自分が右を向くと、画面でも右へ）</label></div>
+-  <div id="status"></div>
++  <div id="status" role="status"></div>
+ 
+   <h2>声と口</h2>
+   <div class="row">
+@@ -147,7 +171,7 @@
+ 
+   <h2>表情</h2>
+   <div id="exprs"><div class="row favs"></div><div class="row more"></div></div>
+-  <div class="hint"><button id="exprtoggle" class="ghost">▸ ほかの表情</button></div>
++  <div class="hint"><button id="exprtoggle" aria-controls="exprs" class="ghost">▸ ほかの表情</button></div>
+ 
+   <h2 id="handsh" hidden>手</h2>
+   <div class="row" id="hands" hidden></div>
+@@ -183,7 +207,7 @@
+   </div></div>
+ 
+   <div class="foot"><button id="obsurl" class="wide" title="今の配置・背景・動かし方・好みの値を入れた URL を作ります">OBS 用の URL をコピー</button></div>
+-  <div id="obsmsg" class="hint"></div>
++  <div id="obsmsg" role="status" class="hint"></div>
+ </div>
+ <button id="showui" title="パネルを出す（H キーでも切り替え）">☰</button>
+ <!-- エンジンの js は、開くたびに新しい版を取りに行く（?v= に今の時刻。avatar.js は、同じ印を、あとから読み込む js にも付ける）。
+diff --git a/remote.html b/remote.html
+--- a/remote.html
++++ b/remote.html
+@@ -1,7 +1,8 @@
+ <!doctype html>
+-<html lang="ja">
++<html lang="zh-CN">
+ <head>
+ <meta charset="utf-8">
++<link rel="icon" href="data:,">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Keshin2D の合図</title>
+ <!--
+@@ -23,17 +24,19 @@
+   button.big { padding: 12px 16px; font-weight: 600; }
+   input[type=number] { font: inherit; width: 84px; padding: 8px; border-radius: 9px; border: 1px solid var(--line); background: #2c2f3a; color: var(--text); }
+   .note { color: var(--sub); font-size: 12px; margin-top: 8px; }
+-  code { background: #2c2f3a; padding: 1px 5px; border-radius: 5px; }
++  code { background: #2c2f3a; overflow-wrap: anywhere; padding: 1px 5px; border-radius: 5px; }
++  html:lang(zh-CN) body { font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
++  .st { position: sticky; top: 0; background: var(--bg); padding: 6px 0; }
+ </style>
+ </head>
+-<body>
++<body hidden>
+ <h1>Keshin2D の合図</h1>
+-<div class="st" id="st">ボタンを押すと、ビューアの画面（URL に cue=1）が動きます。</div>
++<div class="st" id="st" role="status">ボタンを押すと、ビューアの画面（URL に cue=1）が動きます。</div>
+ 
+ <section><h2>手</h2><div class="row" id="hands"></div></section>
+ <section><h2>歌</h2>
+   <div class="row" id="sing"></div>
+-  <div class="row" style="margin-top:8px;align-items:center"><span>テンポ</span><input type="number" id="bpm" min="40" max="240" value="90"><button id="bpmset">合わせる</button></div>
++  <div class="row" style="margin-top:8px;align-items:center"><label for="bpm">テンポ</label><input type="number" id="bpm" min="40" max="240" value="90"><button id="bpmset">合わせる</button></div>
+   <div class="note">「拍をたたく」を 曲に合わせて 3〜4 回 押すと、テンポと 拍の頭が そろいます。</div>
+ </section>
+ <section><h2>演技</h2><div class="row" id="acts"></div></section>
+@@ -41,7 +44,11 @@
+ <section><h2>表情</h2><div class="row" id="exprs"></div></section>
+ <div class="note">ストリームデッキ・AI の道具からは、<code>http://127.0.0.1:8770/cue?c=hand:wave</code> のように送れます（番号は、ビューアの窓に出ている番号）。</div>
+ 
+-<script>
++<script type="module">
++  const { tr, japanese, localize } = await import('./js/locale.js?v=' + Date.now());
++  localize();
++  document.body.hidden = false;
++  document.querySelector('code').textContent = new URL('cue?c=hand:wave', location.href).href;
+   const HANDS = [['wave', '手をふる'], ['bye', 'バイバイ'], ['both', '両手でふる'], ['peace', 'ピース'], ['hai', 'はーい'], ['peace2', '両手ピース'], ['pata', 'わーい'],
+     ['moji', 'もじもじ'], ['choi', 'ちょいちょい'], ['yare', 'やれやれ'], ['thumb', 'いいね'],
+     ['wan', 'わんこの手'], ['fheart', '指ハート']];
+@@ -50,19 +57,26 @@
+   const TWIN = [['chibi:toggle', 'ちびキャラに変身（もう一度で、もとに戻る）', 'big']];
+   const EXPRS = ['通常', 'にこ', '笑顔', '照れ', '怒り', 'びっくり', '困り', 'ウインク', 'わーい', 'にしし', 'てへ', 'ジト目', 'ω', 'ぷんぷん', 'がーん'];
+   const st = document.getElementById('st');
+-  async function send(c) {
++  async function send(c, label = c) {
+     try {
+       const r = await fetch('cue?c=' + encodeURIComponent(c), { cache: 'no-store' });
+       const t = (await r.text()).trim();
+-      if (!r.ok) { st.textContent = '送れませんでした: ' + t; st.className = 'st ng'; return; }
++      if (!r.ok) { st.textContent = tr('送れませんでした: ') + t; st.className = 'st ng'; return; }
+       const n = +(t.split(' ')[1] || 0);
+-      st.textContent = n ? '送りました: ' + c + '（届いた画面 ' + n + '）' : '送りましたが、聞いている画面がありません（ビューアの画面の URL に cue=1 を付けて開いてください）';
++      st.textContent = n
++        ? tr('送りました: {0}（届いた画面 {1}）', japanese ? c : label, n)
++        : tr('送りましたが、聞いている画面がありません（ビューアの画面の URL に cue=1 を付けて開いてください）');
+       st.className = n ? 'st ok' : 'st ng';
+-    } catch (e) { st.textContent = 'ビューアのサーバーに つながりません（start.bat で 開いていますか？）'; st.className = 'st ng'; }
++    } catch (e) { st.textContent = tr('ビューアのサーバーに つながりません（start.bat で 開いていますか？）'); st.className = 'st ng'; }
+   }
+   const add = (id, list, pre) => { const root = document.getElementById(id);
+     for (const it of list) { const [c, label, cls] = Array.isArray(it) ? it : [it, it]; const b = document.createElement('button');
+-      b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', () => send((pre || '') + c)); root.appendChild(b); } };
++      b.textContent = tr(label);
++      if (cls) b.className = cls;
++      b.addEventListener('click', () => send((pre || '') + c, b.textContent));
++      root.appendChild(b);
++    }
++  };
+   add('hands', HANDS, 'hand:'); add('sing', SING); add('acts', ACTS, 'act:'); add('twin', TWIN); add('exprs', EXPRS, 'expr:');
+   document.getElementById('bpmset').addEventListener('click', () => send('bpm:' + Math.round(+document.getElementById('bpm').value || 90)));
+ </script>
+diff --git a/js/locale.js b/js/locale.js
+new file mode 100644
+--- /dev/null
++++ b/js/locale.js
+@@ -0,0 +1,438 @@
++// Translate at the display boundary. Model keys, commands, scripts and saved values stay intact.
++export const japanese = new URLSearchParams(location.search).get('lang') === 'ja';
++export const vowels = japanese
++  ? { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' }
++  : { a: '啊', i: '伊', u: '乌', e: '诶', o: '哦' };
++
++// Native browser messages can be in English even on a Chinese desktop.
++export function mediaError(err) {
++  if (japanese) return err.message;
++  switch (err.name) {
++    case 'NotAllowedError': return '未获授权。请在地址栏的网站设置中允许访问后重试。';
++    case 'NotFoundError': return '未找到可用设备，请检查连接。';
++    case 'NotReadableError': return '无法读取设备，请检查是否被其他程序占用。';
++    case 'OverconstrainedError': return '设备不支持所需的采集设置，请换用其他设备。';
++    case 'AbortError': return '设备连接中断，请重试。';
++    case 'SecurityError': return '浏览器已阻止访问，请检查网站权限。';
++    default: return err.message;
++  }
++}
++
++const zh = {
++  // 主面板、设备与自动演示
++  'モデルを切り替えます': '切换角色',
++  'クラゲちゃん': '小水母',
++  'チワちゃん': 'Chiwa',
++  'チワちゃん（チビ）': 'Chiwa（Q 版）',
++  'クラゲちゃん（チビ）': '小水母（Q 版）',
++  'パネルを隠す（H キーでも切り替え）': '隐藏面板（快捷键 H）',
++  '隠す ✕': '隐藏 ✕',
++  '動かし方': '操控方式',
++  'カーソルの方を向きます': '角色看向鼠标指针',
++  'マウス': '鼠标',
++  'Web カメラで、顔の動きに合わせます': '用摄像头跟随你的面部动作',
++  'カメラ': '摄像头',
++  'ひとり芝居を、くり返し再生します': '循环播放无声的动作和表情演示',
++  'おまかせ': '自动演示',
++  '鏡写し（自分が右を向くと、画面でも右へ）': '镜像（你向右转，角色也向右转）',
++  'マウスカーソルの方を向きます': '移动鼠标，角色会看向指针。',
++  '声と口': '声音与口型',
++  'マイクで口パク': '麦克风口型同步',
++  'マイクの音の大きさ': '麦克风音量',
++  'マイクの感度': '麦克风灵敏度',
++  '喋っても 口の開きが小さいときは 上げる（喋ったときに、上の棒が いっぱいまで 伸びるくらいが 目安）': '张口太小时调高灵敏度，让音量条接近满格。',
++  'せりふの母音どおりに口を動かします（音は出ません）。もう一度押すと止まります': '按台词演示口型，全程无声。再点一次停止。',
++  '口パクデモ': '口型演示',
++  '▾ ほかの表情を閉じる': '▾ 收起更多表情',
++  '背景と配置': '背景与位置',
++  '明るい色': '浅色渐变',
++  '暗い色': '深色',
++  '白': '白色',
++  '緑（クロマキー）': '绿幕（色度键抠像）',
++  '透過（OBS のブラウザソース用）': '透明（适用于 OBS 浏览器源）',
++  '画面をドラッグで位置、ホイールで大きさ。': '拖动调整位置，滚轮缩放。',
++  '配置を戻す': '恢复取景',
++  '好みに合わせる': '偏好设置',
++  '動き・髪の色・向きの上限・口': '动作、发色、转头范围、口型',
++  'キャラを作る人向け': '创作者工具',
++  '細かい値と書き出し': '精细调节与导出',
++  'キャラの初期値を決めるための項目です。ふだん使うだけなら、開かなくてかまいません。': '这里可以设置角色的初始参数。日常使用只需上面的控件。',
++  '髪を表示（外すと、顔の確認用）': '显示头发（隐藏后可检查五官）',
++  '手で動かす（表情・向き・口）': '手动控制（表情、朝向、口型）',
++  '今の配置・背景・動かし方・好みの値を入れた URL を作ります': '将当前取景、背景、操控方式和偏好保存到链接中',
++  'OBS 用の URL をコピー': '复制 OBS 链接',
++  'パネルを出す（H キーでも切り替え）': '显示面板（快捷键 H）',
++  '▸ ほかの表情': '▸ 更多表情',
++  '▸ ほかの表情（{0}）': '▸ 更多表情（{0}）',
++  '数字キー {0} でも切り替え': '快捷键：{0}',
++  '画像を読み込み中…': '正在加载图层…',
++  '画像を読み込めません: ': '加载图层失败：',
++  'WebGL2 が使えません': '当前浏览器无法使用 WebGL 2。',
++  'カメラで追従中': '摄像头跟随中',
++  'カメラとモデルを準備中…': '正在启动摄像头和面部追踪…',
++  'カメラの映像が途切れました。接続を確かめて、もう一度「カメラ」を押してください。': '摄像头已断开。请检查连接，再点「摄像头」。',
++  'カメラを開始できませんでした: ': '摄像头启动失败：',
++  'マイクを開始できませんでした: ': '麦克风启动失败：',
++  'ひとり芝居を、くり返し再生します（声は出ません）': '循环演示动作和表情，全程无声。',
++  '向きや表情を、手で止めています（上の「動かし方」を押すと、戻ります）': '已固定朝向或表情。选择上方的操控方式即可恢复。',
++  'こんにちはー！': '你好呀！',
++  'みてみて！': '快看快看！',
++  'えへへ…': '嘿嘿…',
++  'わっ！': '哇！',
++  'もー！': '真是的！',
++  'あはは！': '哈哈哈！',
++  'またねー！': '下次见！',
++  'モデルを読み込めません: ': '无法加载角色：',
++  '▸ 表情と口型（{0}）': '▸ 更多表情与口型（{0}）',
++  '▾ 表情と口型を閉じる': '▾ 收起更多表情与口型',
++
++  // 表情与口型（模型、快捷键、导出和遥控仍使用原名）
++  '通常': '自然',
++  'にこ': '浅笑',
++  '笑顔': '开怀',
++  '照れ': '脸红',
++  '怒り': '生气',
++  'びっくり': '吃惊',
++  '困り': '为难',
++  'ウインク': '眨一眼',
++  '閉じ目': '闭眼',
++  '蔑む': '嫌弃',
++  '青ざめ': '泪眼',
++  'ハート': '心动',
++  'キラキラ': '星星眼',
++  'ぐるぐる': '晕乎',
++  '闇': '黑化',
++  'ω': '猫嘴',
++  'てへ': '俏皮',
++  'わーい': '欢呼',
++  'にしし': '咧嘴',
++  'にやり': '坏笑',
++  'ぽかん': '发愣',
++  'ジト目': '半眯',
++  'ぎゅっ': '挤眼',
++  'やったー': '好耶',
++  'がーん': '震惊',
++  'ぷんぷん': '气鼓鼓',
++  '口型A': 'A · 啊',
++  '口型I': 'I · 伊',
++  '口型U': 'U · 乌',
++  '口型E': 'E · 诶',
++  '口型O': 'O · 哦',
++  'わーい_ω': '欢呼 · 猫嘴',
++  'ウインク_控えめ': '轻眨一眼',
++  'ふんっ': '哼',
++
++  // 手势、演出与 Q 版
++  '手': '手势',
++  '演技': '演出',
++  'ガチ恋距離': '超近距离',
++  'ドヤ': '得意脸',
++  'ひょこっ': '探头',
++  '両手': '双手',
++  '両手でふる': '双手挥动',
++  '両手ピース': '双手比耶',
++  'もじもじ': '扭捏',
++  'わんこの手': '小狗爪',
++  '手をふる': '挥手',
++  'ピース': '比耶',
++  'はーい': '举手',
++  'ちょいちょい': '招手',
++  'いいね': '点赞',
++  '指ハート': '手指比心',
++  'バイバイ': '拜拜',
++  'キーの S でも 入り切りできます（歌っている間の スペースキーで、拍を 合わせる）': '按 S 开始或停止。拿着麦克风时，按空格键同步节拍。',
++  'マイクで歌う': '拿麦克风演唱',
++  '手を使わない': '不用手',
++  'やれやれ': '无奈',
++  '大泣き': '大哭',
++  '仰天': '目瞪口呆',
++  '激怒': '暴怒',
++  '変身': '变身',
++  'キーの O でも 切り替えられます。チビの間は、演技と 表情だけ（手と マイクは 出ません）': '快捷键 O。Q 版可用表情和演出，手势和麦克风暂时停用。',
++  'ちびキャラに変身': '变身 Q 版',
++  '激怒_怒鳴る': '暴怒 · 大吼',
++  '手（読み込み中… {0} / {1}）': '手势（加载中… {0} / {1}）',
++  'キーの {0} でも 出せます': '快捷键：{0}',
++  'ひょこっ＋動画': '探头＋视频',
++  'ちびキャラ': 'Q 版角色',
++  'ちびキャラ（読めません）': 'Q 版加载失败',
++  '準備中…': '正在准备…',
++  'もとに戻る': '变回原样',
++
++  // 偏好、发色、方向与饰品
++  '動きの好み': '动作风格',
++  'おちついた': '沉稳',
++  'ふつう': '标准',
++  '元気': '活泼',
++  '顔を左右に振って、うなずきます（揺れ方の違いを見るため。動かし方が「マウス」のとき）': '鼠标模式下，角色会摇头、点头，方便对比摆动效果。',
++  '▶ ためしに動かす': '▶ 预览动作',
++  '髪と飾りの揺れ': '头发和饰品摆幅',
++  '体の動き（呼吸・ゆれ）': '身体动作（呼吸与摇摆）',
++  '瞳のぷるん': '眼珠回弹',
++  '100% が、このキャラの初期の動きです。値を変えると、ためしに顔を振って見せます（揺れ方の違いは、動いたときに見えます）。': '100% 为默认幅度。调整后，角色会摇头展示效果。',
++  '髪の色': '发色',
++  'もとの色': '原色',
++  '黒': '黑色',
++  '茶': '棕色',
++  '金': '金色',
++  '銀': '银色',
++  '赤': '红色',
++  'ピンク': '粉色',
++  '紫': '紫色',
++  '青': '蓝色',
++  '水色': '浅蓝色',
++  '緑': '绿色',
++  '好きな色を 選ぶ': '选取自定义发色',
++  '色合い（もとの色から ずらす）': '色相（相对原色）',
++  'あざやかさ': '饱和度',
++  '明るさ': '亮度',
++  'ハイライトも 一緒に 変える': '高光随发色变化',
++  '髪（と 眉）の色だけが 変わります。線の色は 変わりません。丸い色見本か、右端の 色えらびで 色を 決めて、スライダーで 整えます。': '选择色块或右侧的取色器，再拖动滑块微调。只改变头发和眉毛的颜色，保留原来的描边。',
++  '向きの上限': '转头范围',
++  '向きのボタンを押すと、その向きの上限いっぱいで顔が止まります。止めたまま、下の上限を動かして、崩れない所・好みの所に決めてください。': '点选方向，让脸停在最大角度。调整下方滑块，找到五官自然的转头范围。',
++  '左右の上限(°)': '左右转头上限（°）',
++  '上向きの上限(°)': '抬头上限（°）',
++  '下向きの上限(°)': '低头上限（°）',
++  'かしげの上限(°)': '歪头上限（°）',
++  '向きを止める前の動かし方（マウスなど）へ戻します': '恢复固定朝向前的操控方式',
++  '止めるのをやめる': '解除固定',
++  '動きの好み・向きの上限・マイクの口パク・母音の口の大きさを、このキャラの初期値に戻します（覚えた声は、消しません）': '重置动作、转头范围、麦克风口型和元音口型大小。保留语音校准结果。',
++  '好みを全部もとに戻す': '重置全部偏好',
++  '髪飾りのリボン': '发饰蝴蝶结',
++  '髪飾りの鎖としずく': '发饰链条与水滴坠',
++  '胸のリボン': '胸前蝴蝶结',
++  '胸のパールとしずく': '胸前珍珠与水滴坠',
++  'クラゲの傘': '水母伞盖',
++  '肉球のピアス（画面左）': '肉垫耳环（画面左）',
++  '肉球のピアス（画面右）': '肉垫耳环（画面右）',
++  'アホ毛': '呆毛',
++  'ファスナーの引き手': '拉链头',
++  'ヘッドホン': '耳机',
++  '飾りごとに決める（{0} 個）': '单独调整饰品（{0} 件）',
++  '髪を {0} に': '将发色改为{0}',
++
++  // 元音与语音校准
++  'マイクの口パク': '麦克风口型同步',
++  '口パクの大きさ': '张口幅度',
++  '小さい音を無視': '忽略低于此音量的声音',
++  '声の高さ': '音高',
++  '口の形が声と合わないときは、「声を覚えさせる」を押して、案内のとおりに「あー」「いー」…と 1 つずつ、のばして言ってください。': '如果口型和发音对不上，点「校准声音」，按提示依次拉长读出啊、伊、乌、诶、哦。',
++  '「あ」から「お」まで、順に 1 秒ずつ、あなたの声を覚えます': '依次采集五个元音，每个约 1 秒。',
++  '声を覚えさせる': '校准声音',
++  '忘れる': '清除校准',
++  '1 つだけ覚え直す:': '单音校准：',
++  '母音の口の大きさ': '元音口型大小',
++  '母音を押すと、その口の形で止まります。下のスライダーで、声を出したときの、いちばん大きく開いた形を決めてください。もう一度押すと、止めるのをやめます。': '点一个元音固定口型，再拖动滑块设置说话时的最大开口。再点一次解除固定。',
++  '「あ・い・う・え・お」を順に 2 回言わせます（音は出ません）': '依次演示 A、I、U、E、O，两轮，无声。',
++  'あいうえお と言わせる': '演示五个元音',
++  '開き（倍率）': '开合度（倍率）',
++  '幅（倍率）': '宽度（倍率）',
++  '上下の位置': '上下位置',
++  '「{0}」を初期値に戻す': '重置「{0}」口型',
++  '「{0}」だけ、覚え直す': '只重新校准 {0}',
++  '覚えた声: ': '已校准：',
++  'なし（一般的な値 ×「声の高さ」を使っています）': '无（使用通用值 × 音高）',
++  'マイクを使えませんでした。ブラウザの、マイクの許可を確かめてください。': '麦克风不可用，请检查浏览器的麦克风权限。',
++  '聞き取れませんでした。もう一度、': '没听清，请再试一次。',
++  '「{0}ー」と、のばして言ってください…': '请拉长读出「{0}」…',
++  '「{0}」が聞き取れませんでした。静かな所で、もう一度押してください。': '没听清「{0}」。请到安静的地方再试一次。',
++  '母音の口の形（くわしく）': '元音口型细节',
++  '「好みに合わせる」の「母音の口の大きさ」で母音を選ぶと、その母音の、残りの項目がここに出ます。': '先在「偏好设置 → 元音口型大小」中选择元音，这里会显示它的其他参数。',
++  '開き（高さ）': '开合度（高度）',
++  '幅': '宽度',
++  '開く向き（上へ）': '向上张口',
++  '丸さ（すぼめ）': '圆唇程度',
++  '上の線の反り': '上唇弧度',
++  '下のとがり': '下唇尖度',
++  '口の色と線': '嘴部配色与线条',
++  '線の色': '线条颜色',
++  '口の中（上）': '口腔上部',
++  '口の中（下）': '口腔下部',
++  '舌の色': '舌头颜色',
++  '歯の色': '牙齿颜色',
++  '線の太さ': '线条粗细',
++  '歯の見える幅': '露齿宽度',
++  '口の色と線を初期値に戻す': '重置嘴部配色与线条',
++
++  // 手动控制与高级参数
++  '顔の左右': '左右转头',
++  '顔の上下': '抬头低头',
++  '顔のかしげ': '歪头',
++  '体の左右': '身体左右',
++  '右目（画面左）': '右眼（画面左）',
++  '左目（画面右）': '左眼（画面右）',
++  '笑い目': '笑眼',
++  '下まぶたの細め 右目（画面左）': '右眼下睑上提（画面左）',
++  '下まぶたの細め 左目（画面右）': '左眼下睑上提（画面右）',
++  '視線 左右': '视线左右',
++  '視線 上下': '视线上下',
++  '眉の上下': '眉毛高度',
++  '眉の角度': '眉毛角度',
++  '眉を髪の上に': '眉毛显示在头发前',
++  '目の傾き（困り − / にらみ +）': '眼角倾斜（− 为难 / + 怒视）',
++  'ぎゅっと閉じる': '用力闭眼',
++  '瞳の大きさ': '瞳孔大小',
++  'ほほの赤み': '脸红程度',
++  '眉の形（山なり +）': '眉毛弧度（+ 上拱）',
++  '口の開き': '张口程度',
++  '口の形': '嘴形',
++  '口の幅': '嘴宽',
++  '口のすぼめ': '噘嘴',
++  '歯を見せる': '露出牙齿',
++  '口の線の波': '唇线起伏',
++  '八重歯': '虎牙',
++  '舌を出す': '吐舌',
++  '口の上下の位置': '嘴部高度',
++  '口の上の線の反り': '上唇弧度',
++  '口の下のとがり': '下唇尖度',
++  '口の開く向き（上へ）': '向上张口',
++  '口の横曲げ（− 画面左 / + 画面右）': '嘴角偏移（− 向画面左 / + 向画面右）',
++  '顔の動き・髪の揺れ（くわしく）': '脸部动作与头发摆动',
++  '顔の奥行き': '面部纵深',
++  '髪の揺れやすさ': '头发摆动灵敏度',
++  '鼻と口の立体感': '鼻子与嘴的立体感',
++  '上下の向きで、鼻と口を目と一緒に動かす': '俯仰时鼻子和嘴随眼睛移动',
++  '横向きで、口の形を左右に崩さない': '侧脸时保持嘴形',
++  '下向きで、口を小さくする': '低头时缩小嘴部',
++  '上下の向きで、口を顔の丸みに沿って曲げる': '俯仰时唇线贴合脸部弧度',
++  '横向きで、目と眉を、あご先に合わせて動かす': '侧脸时眉眼随下巴移动',
++  '斜めで、顔の中心線を傾ける': '斜转时面部中线倾斜',
++  '下向きで、ほほの輪郭を、目と一緒に下げる': '低头时脸颊随眼睛下移',
++  '振り向きの髪の流れ': '转头时头发飘动',
++  '髪の房ごとのばらつき': '发束摆动差异',
++  '毛束のふわふわ': '发束蓬松感',
++  '表情の切り替わりのはずみ': '切换表情时的回弹',
++  'まゆ・下まぶたの連動': '眉毛与下眼睑联动',
++  'まゆのはずみ（目の開きについて）': '睁眼时眉毛回弹',
++  '体の動き（呼吸・遅れ・ひねり）': '身体动作（呼吸、延迟、扭转）',
++  '体のひねり（顔の向きに、体も少し向く。− で逆向き）': '身体跟随转头（负值反向）',
++  'ひねりの速さ（大きいほど、顔とほぼ同時に向く）': '转身速度（越大越接近同步）',
++  '瞳の動く幅（1 = 前と同じ）': '眼珠移动范围（1 为原值）',
++  '瞳が 自分で動く量（0 = 前と同じ。視線の小さな動きが 大きく・こまめに）': '视线微动强度和频率（0 为原值）',
++  '口パクの整理（0 = 前と同じ。「う」を点にしない・丸い口を傾けない）': '修正 U 口型过小和圆唇倾斜',
++  '首振りの質（大きく振ると 弧を通る・動き出しは なだらか・止まりぎわが 締まる）': '转头弧度与起停缓动',
++  '表情を替えた瞬間は、こちらを見る（よそ見・視線の小さな動きを 少しの間 止める）': '切换表情时短暂直视观众',
++  '口を開けると、あごが 少し下がる': '张嘴时下巴下移',
++  '肩の受け（跳ね・かしげ・うなずきに、肩が少し遅れてついていく）': '肩部延迟跟随弹跳、歪头和点头',
++  'まつげの張り出し（横向きで、奥の目尻のまつげが輪郭の外へ出る）': '侧脸时远侧睫毛伸出轮廓',
++  '生きている感（全体の強さ）': '自然微动作总强度',
++  '目: 開きのゆらぎ・細める・左右の差': '双眼开合起伏和左右差异',
++  '頭: 話しながらうなずく・かしげる': '说话时点头、歪头',
++  '口: 話しながら片側へ曲げる': '说话时嘴角偏移',
++  '体: 跳ねる・沈む（話しはじめ・表情の切り替え）': '开口或切换表情时身体起伏',
++  'カートゥーン度（表情を切り替えた瞬間の、タメ・伸び縮み・誇張）': '卡通夸张（蓄力与拉伸）',
++  '漫符（汗・怒りマーク・！？・きらきら）': '漫画符号（汗滴、怒气、闪光等）',
++  '見え方の口パク（マイク。0 = 前と同じ。1 = 1 拍に 1 つの形・声に 自動で 慣れる）': '节拍口型（1 为每拍一个口型，自动适应声音）',
++  '形の変わりやすさ（同じ形を 続けにくく）': '增加口型变化，减少重复',
++  '形の割合を ふだんの日本語に 寄せる（多すぎる形を 控える）': '口型占比接近日常日语',
++  '強い拍は 大きい形（あ・お）、弱い拍は 小さい形（い・う）に': '重音用 A、O，轻音用 I、U',
++  '形の移り変わりの なめらかさ（秒。0 = すぐ替わる）': '口型过渡（秒，0 为立即切换）',
++  '口の反応の速さ（0 = 前と同じ。声と口の ずれを 縮める）': '口型响应速度（0 为原值）',
++  '口を 少し 遅らせる（秒）': '口型延迟（秒）',
++  '口パクの 口の開き（マイク。1 = 前と同じ。小さくすると「あ」なども 控えめに）': '麦克风张口幅度（1 为原值）',
++  '細め目: 下まぶたの上がる量（細め 1 で、目の開きの 何割）': '眯眼时下睑上提比例',
++  '細め目: まん中ほど 多く上げる（下まぶたの線が まっすぐに近づく）': '眯眼时下睑中部额外上提',
++  '細め目: 上まぶたも 少し下げる（細め 1 で、目の開きの 何割。0 = 下まぶただけ）': '眯眼时上睑下压比例（0 为只动下睑）',
++  '細め目: ほほえむとき、下まぶたも 細める（0 = 前と同じ。1 = 細め 0.3）': '微笑时眯眼（1 对应 0.3）',
++  '細め目の 左右の差: 片目を 少し強く（口を曲げた側。0 = 左右同じ）': '偏嘴一侧眯眼更明显',
++  '細め目の 左右の差: もう片方が 少し遅れる（秒）': '另一眼眯眼延迟（秒）',
++  '細め目の 左右の差: 左右 別々に ゆっくり揺らぐ': '双眼各自轻微起伏',
++  '細め目: 上を見ると、下まぶたも 少し上がる（0 = 前と同じ）': '向上看时下睑略微上提',
++  '黙っている間の 口元（きゅっと・ゆるめる・もにょっ。0 = 前と同じ）': '安静时抿嘴、放松等微动作',
++  '瞳の立体感: 目線で 瞳孔が 少し遅れる（動いた量の割合。0 = 前と同じ）': '眼珠立体感：瞳孔延迟比例',
++  '瞳の立体感: 目線で 光が 少し先へ進む（動いた量の割合）': '眼珠立体感：高光超前比例',
++  '上を見たときの 光の控え（0 = そのまま・1 = 上目でも光が隠れない量）': '向上看时保留高光（0 为原样）',
++  '演技・手の始まりの 戻り時間（秒。0 = すぐ戻る）': '演出或手势开始时回正时间（秒）',
++  '手が 体と顔に ついていく（0 = 前と同じ = 画面に 貼りついたまま）': '手跟随身体和脸（0 为固定在画面上）',
++  '顔の動き・髪の揺れを初期値に戻す（向きの上限も）': '重置面部、头发与转头范围',
++  '大きさ': '幅度',
++  '速さ': '速度',
++  '止まりやすさ': '阻尼（越大越快停下）',
++  '揺れ物を初期値に戻す': '重置摆动部件',
++  '瞳の動き（ぷるん・うるみ）': '眼珠动态（回弹与水光）',
++  'まばたきのあと、瞳がぷるんと揺れます。「まばたきさせる」を押すと、すぐに見られます。0 にすると、その動きは無くなります。': '点「眨眼」查看眼珠在眨眼后的回弹。将回弹调为 0 即可关闭。',
++  'まばたきさせる': '眨眼',
++  '瞳の中のふくらみ': '眼珠饱满度',
++  '瞳のうるみ': '眼中水光',
++  '視線のはずみ': '视线回弹',
++  '瞳のつぶれ（まばたきで まぶたに 押される。0 = 無し）': '眨眼时眼珠受挤压程度（0 为关闭）',
++  '瞳の動きを初期値に戻す': '重置眼珠动态',
++  '表情を作る・直す（目・瞳・眉の混ぜ方）': '编辑表情（眼睛、瞳孔与眉毛）',
++  '表情のボタンを 1 つ選んでから、スライダーを動かすと、その表情の 目・瞳・眉が すぐ変わります（「通常」は 変えられません）。決まったら「この表情の値を書き出す」で 出た文字を 貼ってください。ページを開き直すと、もとの値に戻ります。': '先选择表情，再用滑块调节眉眼，效果实时显示。自然表情固定。点「导出当前表情」保存参数，刷新页面会还原。',
++  '目の開き（1 = ふつう・1.2 = 見開く・0 = 閉じる）': '睁眼度（0 闭眼 / 1 正常 / 1.2 睁大）',
++  '目の大きさ（+0.3 で 1.3 倍）': '眼睛大小（+0.3 为 1.3 倍）',
++  '瞳の大きさ（−0.9 で 点・+ で 大きく）': '瞳孔大小（−0.9 为点，正值放大）',
++  '視線 左右（− 画面左 / + 画面右。±2 で 白目の端）': '视线左右（±2 到眼白边缘）',
++  '視線 上下（− 上 / + 下）': '视线上下（− 向上 / + 向下）',
++  '左右の瞳の間（+ 外へ開く / − 寄せる。寄り目・離れ目の直し）': '瞳距（+ 向外 / − 向内）',
++  '眉の角度（困り − / 怒り +）': '眉毛角度（− 为难 / + 生气）',
++  '喋るときの口を すぼめる（あ・え → お、い → う）': '说话时收拢嘴唇（A、E 转 O，I 转 U）',
++  '差し替えの口の 上下の位置（+ で下。画素）': '替换嘴形高度（像素，正值向下）',
++  '差し替えの口の 大きさ（+0.2 で 1.2 倍）': '替换嘴形大小（+0.2 为 1.2 倍）',
++  'この表情の値を書き出す': '导出当前表情',
++  '今の調整値を書き出す（初期値にする）': '导出参数（设为角色默认值）',
++  '今の調整値を書き出す': '导出当前参数',
++  '演技の顔を 選ぶ:': '选择演出表情：',
++  '揺れ物（{0} 個）': '摆动部件（{0} 件）',
++  '今の表情: ': '当前表情：',
++
++  // 导出与视频叠加
++  'コピーしました。': '已复制。',
++  '下の文字を選んでコピーしてください。': '请选中下方内容复制。',
++  '上の文字を選んでコピーしてください。': '请选中上方内容复制。',
++  'char.json の同じ名前の項目（tune・params・view・mouthVector・hat・physics_tune・mouthShapes・keyMouthShapes・eyeTune）と置き換えて、モデルを書き出し直すと初期値になります。params（目・視線・眉・瞳・ほほ・口の値）は、「手で動かす」で動かしているときは、そのスライダーの今の値、それ以外のときは、今の初期値です（顔の向き・体の左右・口の開きは 入りません）。view は、今の映す範囲です。「動きの好み」の % は、使う人の好みなので、入りません。': '将这些值写入 char.json 的同名字段，再重新导出模型即可设为默认值。params 记录手动控制时的眉眼、视线、脸颊和嘴部参数，其他模式下使用初始值。脸部朝向、身体左右位置、张口程度和动作偏好百分比不导出。view 记录当前取景。',
++  'OBS の「ブラウザ」ソースの URL に貼ってください。起動した黒い窓（サーバー）は、開いたままにします。調整を変えたら、もう一度コピーして貼り直します（マイクの声の覚えは、URL には入りません）。': '粘贴到 OBS「浏览器」源的网址栏，并保持本地服务窗口打开。调整设置后请重新复制链接。语音校准数据只保存在当前浏览器。',
++  '動画の位置（ひょこっ＋動画）': '视频位置（探头＋视频）',
++  '動画: ': '视频：',
++  '緑の背景を抜く': '绿幕抠像',
++  '背景が透明': '透明背景',
++  '）。読み込み中…': '），正在加载…',
++  '止めて 重ねて 見る（位置合わせ）': '暂停并叠加画面以对齐位置',
++  '見るコマ（秒）': '预览时间（秒）',
++  '左右（まん中）': '水平中心',
++  '上下（まん中）': '垂直中心',
++  '音の大きさ': '音量',
++  '長さ不明': '时长未知',
++  '動画を 読めませんでした: ': '视频加载失败：',
++  '流して見る（演技を出す）': '预览演出',
++  '初期値に戻す': '恢复默认值',
++  '位置を書き出す': '导出位置',
++  'clips/{0}/clips.json の hyokov に 書くと、配信（OBS）でも この位置になります。': '将参数写入 clips/{0}/clips.json 的 hyokov 字段，OBS 中就会使用这个位置。',
++
++  // 遥控页
++  'Keshin2D の合図': 'Keshin2D 遥控器',
++  'ボタンを押すと、ビューアの画面（URL に cue=1）が動きます。': '在角色页网址加上 cue=1，再点击下方按钮控制角色。',
++  '歌': '演唱动作',
++  'マイクで歌う（入り／切り）': '演唱动作开关',
++  '拍をたたく': '打拍子',
++  'テンポ': '速度（BPM）',
++  '合わせる': '应用',
++  '「拍をたたく」を 曲に合わせて 3〜4 回 押すと、テンポと 拍の頭が そろいます。': '跟着节奏点 3～4 次「打拍子」，即可同步速度和重拍。',
++  'ちびキャラに変身（もう一度で、もとに戻る）': '变身 Q 版（再点一次还原）',
++  'ストリームデッキ・AI の道具からは、': '用 Stream Deck 或其他工具发送指令，示例：',
++  'のように送れます（番号は、ビューアの窓に出ている番号）。': '。使用角色页的端口号。',
++  '送れませんでした: ': '发送失败：',
++  '送りました: {0}（届いた画面 {1}）': '已发送「{0}」，{1} 个页面收到。',
++  '送りましたが、聞いている画面がありません（ビューアの画面の URL に cue=1 を付けて開いてください）': '暂时没有页面接收。请在角色页网址加上 cue=1 并重新打开。',
++  'ビューアのサーバーに つながりません（start.bat で 開いていますか？）': '无法连接本地服务。请用启动脚本打开角色页，再试一次。',
++};
++
++export function tr(source, ...values) {
++  const msg = !japanese && Object.prototype.hasOwnProperty.call(zh, source) ? zh[source] : source;
++  return values.length ? msg.replace(/\{(\d+)\}/g, (_, i) => values[i]) : msg;
++}
++
++// One pass over static labels, before the model or any generated controls are added.
++export function localize() {
++  document.documentElement.lang = japanese ? 'ja' : 'zh-CN';
++  if (japanese) return;
++  document.title = tr(document.title);
++  const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
++  while (nodes.nextNode()) {
++    const node = nodes.currentNode;
++    if (node.parentElement.matches('script, style, textarea, code')) continue;
++    const key = node.data.trim();
++    if (key) node.data = node.data.replace(key, () => tr(key));
++  }
++  for (const el of document.body.querySelectorAll('[title]')) el.title = tr(el.title);
++}
+diff --git a/js/avatar.js b/js/avatar.js
+--- a/js/avatar.js
++++ b/js/avatar.js
+@@ -18,6 +18,9 @@
+ // あとから読み込む js（keyshape.js・lipsync.js）に付ける印。index.html が付けた ?v= と同じ値（無ければ今の時刻）。
+ // 印が無いと、ブラウザが前の版をしまったまま使い、強制更新でも古い keyshape.js のままになることがある
+ const JS_V = new URL(import.meta.url).searchParams.get('v') || String(Date.now());
++const { tr, japanese, vowels, mediaError, localize } = await import('./locale.js?v=' + JS_V);
++localize();
++document.getElementById('ui').hidden = false;
+ const $ = (s) => document.querySelector(s);
+ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+ const lerp = (a, b, t) => a + (b - a) * t;
+@@ -242,7 +245,7 @@
+ 
+ let mode = q.get('mode') || 'mouse';
+ let mirror = true;
+-const status = (t) => { $('#status').textContent = t; };
++const status = (message) => { $('#status').textContent = tr(message); };
+ 
+ // ---- 読み込み --------------------------------------------------------------
+ // モデルの名前。URL の ?model=名前 で切り替える（models/<名前>/ を読む。既定は kurage02）
+@@ -250,7 +253,10 @@
+ const MODEL_DIR = 'models/' + MODEL_NAME;
+ // 実験 51: チビキャラに 変身（js/twin.js）。この ページが、親の 上に 重ねた チビの 側（URL の twin=child）なら、入力は 親の 値（parent.__twin）を 読む。ふつうに 開いた ページでは null = 何もしない
+ const TWP = q.get('twin') === 'child' ? (() => { try { return (parent !== window && parent.__twin) || null; } catch (e) { return null; } })() : null;
+-const model = await (await fetch(MODEL_DIR + '/model.json')).json();
++const model = await fetch(MODEL_DIR + '/model.json').then((r) => {
++  if (!r.ok) throw new Error('HTTP ' + r.status);
++  return r.json();
++}).catch((err) => { status(tr('モデルを読み込めません: ') + MODEL_NAME + ' (' + err.message + ')'); throw err; });
+ // モデルごとの調整の初期値（model.json の tune）。あれば既定値を置き換える。「調整を初期値に戻す」もこの値へ戻る
+ // モデルごとの「表情・向き」の初期値（model.json の params。口の形・口の幅など）
+ if (model.params) for (const p of PARAMS) if (typeof model.params[p.key] === 'number') { p.def = Math.min(p.max, Math.max(p.min, model.params[p.key])); target[p.key] = cur[p.key] = p.def; }
+@@ -308,8 +314,8 @@
+ window.__loading = { n: 0, total: LAYERS.length, err: '' };
+ await Promise.all(LAYERS.map((L) => new Promise((resolve, reject) => {
+   const im = new Image();
+-  im.onload = () => { L.img = im; status('画像を読み込み中… ' + (++window.__loading.n) + ' / ' + LAYERS.length); resolve(); };
+-  im.onerror = () => { window.__loading.err = L.src; reject(new Error('画像を読み込めません: ' + L.src)); };
++  im.onload = () => { L.img = im; status(tr('画像を読み込み中…') + ' ' + (++window.__loading.n) + ' / ' + LAYERS.length); resolve(); };
++  im.onerror = () => { window.__loading.err = L.src; const msg = tr('画像を読み込めません: ') + L.src; status(msg); reject(new Error(msg)); };
+   im.src = MODEL_DIR + '/parts/' + L.src;
+ })));
+ // PSD のクリッピング（服の影はシャツの形で切る）は、動きが同じなので読み込み時に焼き込む
+@@ -2395,7 +2401,7 @@
+ const HANDS = q.get('hands') === '0' || !(model.hands || q.has('handset')) ? null : await import('./hands.js?v=' + JS_V).then((m) => m.setupHands({ dir: 'hands/' + MODEL_NAME + (q.get('handset') ? '_' + q.get('handset').replace(/[^A-Za-z0-9_\-]/g, '') : ''), q,
+   shadow: (on, color) => { setBlend(!!on); setMask(NONE, NONE); gl.uniform3fv(U.uTint, on ? color : [1, 1, 1]); }, makeTexture,   // 確認用: URL の handset=b で、hands/<名前>_b の絵を使う（手の絵の 見比べ）
+    makeMesh, uploadPos, drawRaw: (m, t, a) => drawRaw(m, t, a), follow: handFollowAt, followK: () => tune.handFollow, blocked: () => actBusy(),
+-   progress: (n, total) => { const h = document.getElementById('handsh'); if (h) h.textContent = n < total ? '手（読み込み中… ' + n + ' / ' + total + '）' : '手'; } })).catch((e) => { console.warn('手の絵を 読めませんでした（手なしで 続けます）:', e); return null; });   // 実験 47b
++   progress: (n, total) => { const h = document.getElementById('handsh'); if (h) h.textContent = n < total ? tr('手（読み込み中… {0} / {1}）', n, total) : tr('手'); } })).catch((e) => { console.warn('手の絵を 読めませんでした（手なしで 続けます）:', e); return null; });   // 実験 47b
+ if (HANDS && q.has('handPose')) { await HANDS.loaded; HANDS.freeze(q.get('handPose')); }   // 止めた絵（handPose）は、手の絵がそろってから
+ // ---- 演技「ひょこっ＋動画」（実験 50）の 動画（js/clip.js）。clips/<モデル>/clips.json が 無ければ、何もしない = 前と同じ。URL の clip=0 で なし。
+ // 置き場所の 初期値（clips.json に 書いていない とき）は、モデルの 映し方の 基準（model.json の view）の 画面いっぱい。
+@@ -2523,19 +2529,19 @@
+     const GROUPS = [['both', '両手'], ['left', '左手'], ['right', '右手'], ['none', '手を使わない']];
+     const mk = (name) => {
+       const b = document.createElement('button');
+-      b.dataset.hand = name; b.textContent = HANDS.labels[name] || name;
+-      if (keyOf[name]) { const kb = document.createElement('kbd'); kb.textContent = keyOf[name]; b.appendChild(kb); b.title = 'キーの ' + keyOf[name] + ' でも 出せます'; }
++      b.dataset.hand = name; b.textContent = tr(HANDS.labels[name] || name);
++      if (keyOf[name]) { const kb = document.createElement('kbd'); kb.textContent = keyOf[name]; b.appendChild(kb); b.title = tr('キーの {0} でも 出せます', keyOf[name]); }
+       b.addEventListener('click', () => handPlay(name));
+       return b;
+     };
+     for (const [g, label] of GROUPS) {
+       const names = HANDS.list.filter((n) => HANDS.sideOf(n) === g), mic = HANDS.holds.includes('mic') && HANDS.sideOf('mic') === g;
+       if (!names.length && !mic) continue;
+-      const h = document.createElement('div'); h.className = 'handgrp'; h.textContent = label; root.appendChild(h);
++      const h = document.createElement('div'); h.className = 'handgrp'; h.textContent = tr(label); root.appendChild(h);
+       for (const name of names) root.appendChild(mk(name));
+       if (mic) {   // 実験 43: 歌モードの 切り替え（押すと 色が付く）。マイクは 右手で 持つ
+         const b = document.createElement('button'), kb = document.createElement('kbd');
+-        b.dataset.sing = '1'; b.textContent = 'マイクで歌う'; kb.textContent = 'S'; b.appendChild(kb); b.title = 'キーの S でも 入り切りできます（歌っている間の スペースキーで、拍を 合わせる）';
++        b.dataset.sing = '1'; b.textContent = tr('マイクで歌う'); kb.textContent = 'S'; b.appendChild(kb); b.title = tr('キーの S でも 入り切りできます（歌っている間の スペースキーで、拍を 合わせる）');
+         b.addEventListener('click', () => singSet('toggle'));
+         root.appendChild(b);
+       }
+@@ -2545,7 +2551,7 @@
+     setInterval(() => { for (const b of btns) b.classList.toggle('busy', TWIN && TWIN.locked() ? true : b.dataset.sing ? !SING.on && !HANDS.canHold('mic') : !HANDS.canPlay(b.dataset.hand)); }, 100);
+     root.hidden = false; if (head) head.hidden = false;
+     // 手の絵は、キャラを出したあとも読み込みが続く（その間、見出しに進み具合が出て、ボタンは薄い）。腕の絵が読めなかったら、手の欄は出さない
+-    HANDS.loaded.then((ok) => { if (head) head.textContent = '手'; if (!ok) { root.hidden = true; if (head) head.hidden = true; } });
++    HANDS.loaded.then((ok) => { if (head) head.textContent = tr('手'); if (!ok) { root.hidden = true; if (head) head.hidden = true; } });
+   }
+ }
+ // パネルの「演技」のボタン（index.html の #acts。無い index.html では、出さない）: 画面ごと動かす 見せ場（ガチ恋距離・決め演技）。手の絵が 無いモデルでも 出る
+@@ -2554,7 +2560,7 @@
+   if (!root) {   // 古い index.html が 開いたままでも 出るように、無ければ「手」の行の 下に 作る
+     const after = document.getElementById('hands');
+     if (after && after.parentNode) {
+-      head = document.createElement('h2'); head.id = 'actsh'; head.textContent = '演技';
++      head = document.createElement('h2'); head.id = 'actsh'; head.textContent = tr('演技');
+       root = document.createElement('div'); root.className = 'row'; root.id = 'acts';
+       after.parentNode.insertBefore(root, after.nextSibling); after.parentNode.insertBefore(head, root);
+     }
+@@ -2566,7 +2572,7 @@
+       if (kind === 'gyoten' && !((model.faceExprs || {})['仰天'] || {}).irisK) continue;   // 仰天の顔が 無い・目が 古い作り（絵を貼った目）の モデルでは 出さない
+       if (kind === 'naki' && !(model.faceExprs || {})['大泣き']) continue;   // 大泣きの顔（目・涙・口の絵）が 無いモデルでは 出さない（ここは、表情の表に 足す所より 前に 走るので、モデルの設定で 見る）
+       const b = document.createElement('button'), kb = document.createElement('kbd');
+-      b.dataset.act = kind; b.textContent = label; kb.textContent = key; b.appendChild(kb); b.title = 'キーの ' + key + ' でも 出せます';
++      b.dataset.act = kind; b.textContent = tr(label); kb.textContent = key; b.appendChild(kb); b.title = tr('キーの {0} でも 出せます', key);
+       b.addEventListener('click', () => gkPlay(kind));
+       root.appendChild(b);
+     }
+@@ -2961,6 +2967,7 @@
+   gl.uniform3fv(U.uTint, gkTintBuf); curTint = gkTintBuf;
+ }
+ window.__gk = gkPlay;
++const layerView = new Float32Array(4);
+ function setView() {
+   let cx = VIEW.cx - gkAdd.dx, cy = VIEW.cy - gkAdd.dy, half = VIEW.half;   // gkAdd.dx・dy: 決め演技の、キャラ全体の 左右・上下（右・下が +）
+   if (leanS !== 1) { const px = 1500, py = BODY_BOTTOM; cx = px - (px - VIEW.cx) / leanS - gkAdd.dx; cy = py - (py - VIEW.cy) / leanS - gkAdd.dy; half = VIEW.half / leanS; }
+@@ -2970,19 +2977,50 @@
+   }
+   if (viewK) { cx = (cx - viewK.tx) / viewK.s; cy = (cy - viewK.ty) / viewK.s; half /= viewK.s; }
+   const zx = sqx / (half * (view.width / view.height)), zy = sqy / half;
+-  gl.uniform4f(U.uView, cx, cy, zx, zy);
++  layerView[0] = cx; layerView[1] = cy; layerView[2] = zx; layerView[3] = zy;
++  gl.uniform4fv(U.uView, layerView);
+ }
+ function makeLayer(drawFn, sel1, sel2, alpha = 1) {
++  // まつげ・口のキーの頂点を先にそろえ、塗る範囲だけを消去して合成する。
++  const jobs = [];
++  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
++  drawFn((mesh, tex, weight) => {
++    const p = mesh.pos;
++    for (let i = 0; i < p.length; i += 2) {
++      const x = p[i], y = p[i + 1];
++      if (x < x0) x0 = x;
++      if (x > x1) x1 = x;
++      if (y < y0) y0 = y;
++      if (y > y1) y1 = y;
++    }
++    jobs.push({ mesh, tex, weight });
++  });
++  if (!jobs.length) return;
++  const [cx, cy, zx, zy] = layerView;
++  const w = view.width / 2, h = view.height / 2;
++  const ax = (x0 - cx) * zx, bx = (x1 - cx) * zx, ay = (y0 - cy) * zy, by = (y1 - cy) * zy;
++  // WebGL の原点は左下。画素の丸め・補間を含めて、ふちに 2 画素残す。
++  const left = Math.max(0, Math.floor((1 + Math.min(ax, bx)) * w) - 2);
++  const right = Math.min(view.width, Math.ceil((1 + Math.max(ax, bx)) * w) + 2);
++  const bottom = Math.max(0, Math.floor((1 - Math.max(ay, by)) * h) - 2);
++  const top = Math.min(view.height, Math.ceil((1 - Math.min(ay, by)) * h) + 2);
++  // 拡大して片目が画面外に出たとき、前の層の残りを合成しない。
++  if (left >= right || bottom >= top) return;
++  gl.enable(gl.SCISSOR_TEST);
++  // 線形補間で、前の層の色を拾わないように、消す範囲だけ 1 画素広げる。
++  gl.scissor(left - 1, bottom - 1, right - left + 2, top - bottom + 2);
+   gl.bindFramebuffer(gl.FRAMEBUFFER, layerFbo);
+   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+   gl.uniform1i(U.uMode, 0); gl.blendFunc(gl.ONE, gl.ONE);
+   setMask(NONE, NONE);
+-  drawFn();
++  for (const job of jobs) drawRaw(job.mesh, job.tex, job.weight);
++  gl.scissor(left, bottom, right - left, top - bottom);
+   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+   setBlend(false); setMask(sel1, sel2);
+   gl.uniform4f(U.uView, 0, 0, 1, 1);
+   if (curTint) gl.uniform3f(U.uTint, 1, 1, 1);
+   drawRaw(fsQuad, layerTex, alpha);
++  gl.disable(gl.SCISSOR_TEST);
+   if (curTint) gl.uniform3fv(U.uTint, curTint);
+   setView();
+ }
+@@ -2990,11 +3028,15 @@
+ // ---- 描画リストを組む ------------------------------------------------------
+ const draws = [];      // 描く順
+ const parts = [];      // 毎フレーム頂点を更新するもの
++const HAIR_PATHS = /^(結び髪|後ろ髪|頭\/前髪|頭\/帽子|頭\/ピン留め|頭\/顔\/輪郭\/前髪影)/;   // 「髪を描く」を切ったとき、描かないレイヤー
++// 細かい房の多いモデル用。髪と帽子だけ網の間隔を広げ、顔・白目のマスクや口の形は変えない。
++const meshDefault = model.tune?.hairMeshStep > 1 ? model.tune.hairMeshStep : 1;
++const hairMeshStep = q.has('hairMeshStep') ? clamp(+q.get('hairMeshStep') || meshDefault, 1, 3) : meshDefault;
+ function addPart(L) {
+   const p = classify(L);
+   if (!p) return null;
+   p.L = L;
+-  p.mesh = gridMesh(L, p.cell);
++  p.mesh = gridMesh(L, HAIR_PATHS.test(L.path) ? p.cell * hairMeshStep : p.cell);
+   p.tex = makeTexture(L.img);
+   p.alpha = p.alpha || one;
+   p.sel1 = p.sel1 || NONE; p.sel2 = p.sel2 || NONE;
+@@ -3220,7 +3262,6 @@
+ const browSp = { x: null, v: 0 };   // まゆのはずみ（tune.browBounce）のばね
+ let idle = true;       // 呼吸などの自動の動きを入れるか
+ let showHair = q.get('hair') !== '0';   // 髪を描くか（既定は描く。?hair=0 で髪なし = 顔の確認用）
+-const HAIR_PATHS = /^(結び髪|後ろ髪|頭\/前髪|頭\/帽子|頭\/ピン留め|頭\/顔\/輪郭\/前髪影)/;   // 「髪を描く」を切ったとき、描かないレイヤー
+ // ---- 実験 27: 髪の色を 変える（model.json の hairColor・URL の hairHue=度・hairSat=・hairVal=・hairHi=・hairBrow=。書かなければ 何もしない = 前と同じ絵）----
+ // 髪のレイヤー（後ろの髪・前髪・アホ毛・首の裏の塗り・眉）を 描くときだけ、シェーダーで 色合い・あざやかさ・明るさを 変える（絵は 作り直さない）。
+ // 線（もとの色が とても暗い所）は 変えない。ハイライト（もとの色が 明るい所）は、hi = 0 で そのまま・1 で 一緒に 変える。
+@@ -3418,6 +3459,8 @@
+   brows.R.update(); brows.L.update(); nose.update(); pin.update(); cheeks[0].update(); cheeks[1].update();
+   const o = [0, 0];
+   for (const p of parts) {
++    // 描画と同じしきい値。切り替え中は見える最初のコマから、元の頂点で計算し直す。
++    if (hairMeshStep > 1 && p.diff && !p.plate && p.alpha() * p.L.opacity <= 0.003) continue;
+     const m = p.mesh, r = m.rest, d = m.pos;
+     for (let k = 0; k < m.n; k++) { p.deform(r[k * 2], r[k * 2 + 1], o); d[k * 2] = o[0]; d[k * 2 + 1] = o[1]; }
+     uploadPos(m);
+@@ -3466,12 +3509,12 @@
+     if (d.mouth) { setBlend(false); if (keyMouth) makeLayer(keyMouth.draw, FACE, NONE); else mouth.draw(); continue; }
+     if (d.keyEye) {   // キーの形の目: 下まつげ・二重の線を重ねてから、まつげ（キーの絵を重みで足した 1 枚）を重ねる
+       const ke = eyes[d.keyEye].ke, free = tune.lash > 0 ? NONE : FACE;
+-      if (d.over) { if (showHair) makeLayer(() => ke.drawLash(0), free, NONE, d.over); continue; }
++      if (d.over) { if (showHair) makeLayer((emit) => ke.drawLash(0, emit), free, NONE, d.over); continue; }
+       // model.json の eyeLineClip: 下まつげ・目尻の線・二重の線（肌の上の線）は、顔の輪郭の内側だけに描く（書かなければ、まつげと同じ = 前と同じ）。
+       // tune.lash で、上まつげを輪郭の外へ出すモデルでは、奥の目が輪郭をまたぐと、下まぶたの赤い線だけが、輪郭の外の髪の上に浮いて見える
+       setBlend(false); setMask(model.eyeLineClip ? FACE : free, NONE); ke.drawUnder();
+-      if (Array.isArray(model.lidShadow)) makeLayer(() => ke.drawLash(model.lidShadow[0]), d.keyEye === 'R' ? EYE_R : EYE_L, FACE, model.lidShadow[1]);   // 上まぶたの影（白目と瞳の上だけ）
+-      makeLayer(() => ke.drawLash(0), free, NONE);
++      if (Array.isArray(model.lidShadow)) makeLayer((emit) => ke.drawLash(model.lidShadow[0], emit), d.keyEye === 'R' ? EYE_R : EYE_L, FACE, model.lidShadow[1]);   // 上まぶたの影（白目と瞳の上だけ）
++      makeLayer((emit) => ke.drawLash(0, emit), free, NONE);
+       continue;
+     }
+     const p = d.p, L = p.L;
+@@ -3588,6 +3631,17 @@
+ const MP_DIR = new URL(`../vendor/mediapipe/tasks-vision/${MP_VER}/`, import.meta.url).href.replace(/\?.*$/, '');
+ const MP_MODEL = new URL('../vendor/mediapipe/face_landmarker/float16/1/face_landmarker.task', import.meta.url).href.replace(/\?.*$/, '');
+ let landmarker = null, camReady = false, camStarting = false, lastVideoTime = -1;
++function releaseCamera(message) {
++  const cam = $('#cam');
++  camReady = false;
++  lastVideoTime = -1;
++  if (cam.srcObject) {
++    for (const track of cam.srcObject.getTracks()) track.stop();
++    cam.srcObject = null;
++  }
++  // 準備中にほかの動かし方を選んでいたら、そのままにする。
++  if (mode === 'camera') { setMode('mouse'); status(message); }
++}
+ async function startCamera() {
+   if (camReady) { status('カメラで追従中'); return; }
+   status('カメラとモデルを準備中…');
+@@ -3597,24 +3651,30 @@
+   camStarting = true;
+   try {
+     const cam = $('#cam');
+-    cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
++    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
++    cam.srcObject = stream;
+     await cam.play();
+-    const mp = await import(MP_DIR + 'vision_bundle.mjs');
+-    const files = await mp.FilesetResolver.forVisionTasks(MP_DIR + 'wasm');
+-    landmarker = await mp.FaceLandmarker.createFromOptions(files, {
+-      baseOptions: {
+-        modelAssetPath: MP_MODEL,
+-        delegate: 'GPU',
+-      },
+-      runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+-    });
++    if (!landmarker) {
++      const mp = await import(MP_DIR + 'vision_bundle.mjs');
++      const files = await mp.FilesetResolver.forVisionTasks(MP_DIR + 'wasm');
++      landmarker = await mp.FaceLandmarker.createFromOptions(files, {
++        baseOptions: {
++          modelAssetPath: MP_MODEL,
++          delegate: 'GPU',
++        },
++        runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
++      });
++    }
++    // モデルの読み込み中に映像が終わった場合も「追従中」にしない。
++    const lost = () => releaseCamera('カメラの映像が途切れました。接続を確かめて、もう一度「カメラ」を押してください。');
++    if (!stream.active) { lost(); return; }
++    stream.getVideoTracks()[0].addEventListener('ended', lost, { once: true });
+     camReady = true;
+     // 準備の間に、ほかの動かし方へ切り替えられていたら、小窓と表示は出さない（次に Web カメラを押したとき、すぐ始まる）
+     if (mode === 'camera') { cam.style.display = 'block'; status('カメラで追従中'); }
+   } catch (err) {
+     console.error(err);
+-    if (mode === 'camera') setMode('mouse');
+-    status('カメラを開始できませんでした: ' + err.message);
++    releaseCamera(tr('カメラを開始できませんでした: ') + mediaError(err));
+   } finally {
+     camStarting = false;
+   }
+@@ -3740,7 +3800,7 @@
+     llook = null;   // 見え方の口パク: マイクを入れるたびに、話す人への慣れを 出だしから
+     micOn = true;
+   } catch (err) {
+-    status('マイクを開始できませんでした: ' + err.message);
++    status(tr('マイクを開始できませんでした: ') + mediaError(err));
+     $('#mic').checked = false;
+   }
+ }
+@@ -4457,11 +4517,16 @@
+   const l = document.createElement('label');
+   l.className = 'sl';
+   const name = document.createElement('span');
+-  name.textContent = String(labelText);
++  name.textContent = tr(japanese ? String(labelText) : String(labelText).trim());
+   const inp = document.createElement('input');
+   for (const [k, v] of Object.entries(attrs)) inp.setAttribute(k, String(v));
+   l.append(name, inp, document.createElement('span'));
+   return l;
++}
++function panelHeading(root, text) {
++  const h = document.createElement('h3');
++  h.textContent = tr(text);
++  root.appendChild(h);
+ }
+ function buildSliders(root, list, store, onInput) {
+   for (const p of list) {
+@@ -4495,7 +4560,7 @@
+ for (const d of document.querySelectorAll('.sec')) wireSection(d);
+ function uiSection(id, title) {
+   const d = document.createElement('div'); d.className = 'sec'; d.dataset.sec = id;
+-  const hd = document.createElement('button'); hd.className = 'sechead'; hd.textContent = title; d.appendChild(hd);
++  const hd = document.createElement('button'); hd.className = 'sechead'; hd.textContent = tr(title); d.appendChild(hd);
+   const body = document.createElement('div'); body.className = 'secbody'; d.appendChild(body);
+   ($('#sections') || $('#ui')).appendChild(d);
+   wireSection(d);
+@@ -4521,20 +4586,20 @@
+ const saveUser = () => { try { const o = Object.assign({ phys: {} }, USER); for (const p of PHYS) o.phys[p.id] = p.ug; localStorage.setItem(USER_KEY, JSON.stringify(o)); } catch (e) { /* 保存できなくても動作は続ける */ } };
+ {
+   const root = $('#p_feel');
+-  root.insertAdjacentHTML('beforeend', '<h3>動きの好み</h3>');
++  panelHeading(root, '動きの好み');
+   const PRESETS = [['おちついた', { sway: 0.5, body: 0.6, puru: 0.6 }], ['ふつう', { sway: 1, body: 1, puru: 1 }], ['元気', { sway: 1.5, body: 1.4, puru: 1.4 }]];
+   const row = document.createElement('div'); row.className = 'row'; row.id = 'presets'; row.style.marginBottom = '6px'; root.appendChild(row);
+   const mark = () => { for (const b of row.querySelectorAll('button[data-i]')) b.classList.toggle('on', USER_ITEMS.every((u) => Math.abs(USER[u.key] - PRESETS[+b.dataset.i][1][u.key]) < 0.005)); };
+   const setAll = (o) => { for (const u of USER_ITEMS) { USER[u.key] = o[u.key]; u.input.value = o[u.key]; u.show(); } saveUser(); mark(); };
+   // 揺れ方の違いは、キャラが動いたときにしか見えない。まとめボタンを押したとき・つまみを離したときに、ためしの動き（左右に振って、うなずく）を入れる
+-  PRESETS.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.dataset.i = i; b.addEventListener('click', () => { setAll(PRESETS[i][1]); previewMotion(); }); row.appendChild(b); });
+-  const pv = document.createElement('button'); pv.id = 'feelpreview'; pv.className = 'ghost'; pv.textContent = '▶ ためしに動かす';
+-  pv.title = '顔を左右に振って、うなずきます（揺れ方の違いを見るため。動かし方が「マウス」のとき）';
++  PRESETS.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = tr(name); b.dataset.i = i; b.addEventListener('click', () => { setAll(PRESETS[i][1]); previewMotion(); }); row.appendChild(b); });
++  const pv = document.createElement('button'); pv.id = 'feelpreview'; pv.className = 'ghost'; pv.textContent = tr('▶ ためしに動かす');
++  pv.title = tr('顔を左右に振って、うなずきます（揺れ方の違いを見るため。動かし方が「マウス」のとき）');
+   pv.addEventListener('click', previewMotion); row.appendChild(pv);
+   for (const u of USER_ITEMS) u.fmt = pct;
+   buildSliders(root, USER_ITEMS, USER, () => { saveUser(); mark(); });
+   for (const u of USER_ITEMS) u.input.addEventListener('change', previewMotion);   // つまみを離したとき
+-  const note = document.createElement('div'); note.className = 'hint'; note.textContent = '100% が、このキャラの初期の動きです。値を変えると、ためしに顔を振って見せます（揺れ方の違いは、動いたときに見えます）。';
++  const note = document.createElement('div'); note.className = 'hint'; note.textContent = tr('100% が、このキャラの初期の動きです。値を変えると、ためしに顔を振って見せます（揺れ方の違いは、動いたときに見えます）。');
+   root.appendChild(note);
+   mark();
+   PREF_RESETS.push(() => setAll(PRESETS[1][1]));
+@@ -4545,7 +4610,7 @@
+     const lists = PHYS.map((p) => ({ p, it: { key: 'ug', label: p.label || p.id, min: 0, max: 2, def: 1, step: 0.05, fmt: pct } }));
+     for (const { p, it } of lists) { buildSliders(box, [it], p, saveUser); it.input.addEventListener('change', previewMotion); }
+     let open = false;
+-    const show = () => { box.style.display = open ? '' : 'none'; tg.textContent = (open ? '▾ ' : '▸ ') + '飾りごとに決める（' + PHYS.length + ' 個）'; };
++    const show = () => { box.style.display = open ? '' : 'none'; tg.textContent = (open ? '▾ ' : '▸ ') + tr('飾りごとに決める（{0} 個）', PHYS.length); };
+     tg.addEventListener('click', () => { open = !open; show(); });
+     root.appendChild(tg); root.appendChild(box); show();
+     PREF_RESETS.push(() => { for (const { p, it } of lists) { p.ug = 1; it.input.value = 1; it.show(); } saveUser(); });
+@@ -4567,7 +4632,7 @@
+   let root = $('#p_hair');
+   if (!root) { const lim = $('#p_limits'); if (lim) { root = document.createElement('div'); root.className = 'blk'; root.id = 'p_hair'; lim.parentNode.insertBefore(root, lim); } }   // 古い index.html が 開いたままでも 出るように
+   if (root) {
+-    root.insertAdjacentHTML('beforeend', '<h3>髪の色</h3>');
++  panelHeading(root, '髪の色');
+     const setAll = (o) => { for (const u of HAIR_ITEMS) if (o[u.key] !== undefined) { HAIRC[u.key] = clamp(o[u.key], u.min, u.max); u.input.value = HAIRC[u.key]; u.show(); } saveHair(); };
+     // 色見本: 髪の 地の色（絵から 測った色）が、その色に なるように、色合い・あざやかさ・明るさを 決める（影と ハイライトは、同じ割合で ついてくる）
+     const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 1e-6) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, mx > 0 ? d / mx : 0, mx / 255]; };
+@@ -4579,19 +4644,19 @@
+     if (HAIRC.base) {
+       const row = document.createElement('div'); row.className = 'row'; row.id = 'haircolors'; row.style.marginBottom = '6px';
+       const SW = [['黒', '#2e2a30'], ['茶', '#7c4a2a'], ['金', '#f0cc66'], ['銀', '#d6dae4'], ['赤', '#d9463c'], ['ピンク', '#f48ab4'], ['紫', '#8e6ad6'], ['青', '#3f72d8'], ['水色', '#7ac6ee'], ['緑', '#58b868']];
+-      const ob = document.createElement('button'); ob.dataset.hair = 'orig'; ob.textContent = 'もとの色'; ob.addEventListener('click', () => setAll(HAIRC_DEF)); row.appendChild(ob);
++      const ob = document.createElement('button'); ob.dataset.hair = 'orig'; ob.textContent = tr('もとの色'); ob.addEventListener('click', () => setAll(HAIRC_DEF)); row.appendChild(ob);
+       for (const [name, hex] of SW) {
+-        const sb = document.createElement('button'); sb.dataset.hair = hex; sb.title = name; sb.setAttribute('aria-label', '髪を ' + name + ' に');
++        const sb = document.createElement('button'); sb.dataset.hair = hex; sb.title = tr(name); sb.setAttribute('aria-label', tr('髪を {0} に', sb.title));
+         sb.style.cssText = 'width:26px;height:26px;padding:0;border-radius:50%;background:' + hex + ';border:2px solid #474a58';
+         sb.addEventListener('click', () => setAll(toColor(hex))); row.appendChild(sb);
+       }
+-      const pick = document.createElement('input'); pick.type = 'color'; pick.id = 'hairpick'; pick.title = '好きな色を 選ぶ'; pick.value = '#' + HAIRC.base.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
++      const pick = document.createElement('input'); pick.type = 'color'; pick.id = 'hairpick'; pick.title = tr('好きな色を 選ぶ'); pick.value = '#' + HAIRC.base.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+       pick.style.cssText = 'width:34px;height:28px;padding:0;border:1px solid #474a58;border-radius:6px;background:none';
+       pick.addEventListener('input', () => setAll(toColor(pick.value))); row.appendChild(pick);
+       root.appendChild(row);
+     }
+     buildSliders(root, HAIR_ITEMS, HAIRC, saveHair);
+-    const note = document.createElement('div'); note.className = 'hint'; note.textContent = '髪（と 眉）の色だけが 変わります。線の色は 変わりません。丸い色見本か、右端の 色えらびで 色を 決めて、スライダーで 整えます。';
++    const note = document.createElement('div'); note.className = 'hint'; note.textContent = tr('髪（と 眉）の色だけが 変わります。線の色は 変わりません。丸い色見本か、右端の 色えらびで 色を 決めて、スライダーで 整えます。');
+     root.appendChild(note);
+     PREF_RESETS.push(() => setAll(HAIRC_DEF));
+   }
+@@ -4600,9 +4665,9 @@
+ // 止めたまま下の上限スライダーを動かすと、その場で顔が変わるので、崩れない所まで下げて決められる
+ {
+   const root = $('#p_limits');
+-  root.insertAdjacentHTML('beforeend', '<h3>向きの上限</h3>');
++  panelHeading(root, '向きの上限');
+   const note = document.createElement('div');
+-  note.textContent = '向きのボタンを押すと、その向きの上限いっぱいで顔が止まります。止めたまま、下の上限を動かして、崩れない所・好みの所に決めてください。';
++  note.textContent = tr('向きのボタンを押すと、その向きの上限いっぱいで顔が止まります。止めたまま、下の上限を動かして、崩れない所・好みの所に決めてください。');
+   note.className = 'hint'; note.style.cssText = 'margin:0 0 6px';
+   root.appendChild(note);
+   const grid = document.createElement('div');
+@@ -4612,7 +4677,7 @@
+   for (const [label, dx, dy] of DIRS) {
+     const b = document.createElement('button');
+     b.textContent = label;
+-    b.title = (dy > 0 ? '上' : dy < 0 ? '下' : '') + (dx < 0 ? '左' : dx > 0 ? '右' : '') || '正面';
++    b.title = label;
+     b.style.cssText = 'padding:6px 0;text-align:center';
+     b.addEventListener('click', () => {
+       setMode('manual');
+@@ -4626,8 +4691,8 @@
+   const LIMITS = TUNE.slice(0, 4);   // 左右・上・下・かしげの上限
+   buildSliders(root, LIMITS, tune, saveTune);
+   const back = document.createElement('button');
+-  back.id = 'dirback'; back.textContent = '止めるのをやめる'; back.style.marginTop = '6px';
+-  back.title = '向きを止める前の動かし方（マウスなど）へ戻します';
++  back.id = 'dirback'; back.textContent = tr('止めるのをやめる'); back.style.marginTop = '6px';
++  back.title = tr('向きを止める前の動かし方（マウスなど）へ戻します');
+   back.addEventListener('click', () => setMode(lastLive));
+   root.appendChild(back);
+   PREF_RESETS.push(() => { for (const t of LIMITS) { tune[t.key] = t.def; t.input.value = t.def; t.show(); } saveTune(); });
+@@ -4635,7 +4700,7 @@
+ buildSliders($('#tune'), TUNE.slice(4), tune, saveTune);   // 残りは「キャラを作る人向け」
+ {
+   const b = document.createElement('button');
+-  b.textContent = '顔の動き・髪の揺れを初期値に戻す（向きの上限も）';
++  b.textContent = tr('顔の動き・髪の揺れを初期値に戻す（向きの上限も）');
+   b.style.marginTop = '6px';
+   b.addEventListener('click', () => { for (const t of TUNE) { tune[t.key] = t.def; t.input.value = t.def; t.show(); } saveTune(); });
+   $('#tune').appendChild(b);
+@@ -4682,7 +4747,7 @@
+     root.appendChild(l);
+   }
+   const b = document.createElement('button');
+-  b.textContent = '口の色と線を初期値に戻す'; b.style.marginTop = '6px';
++  b.textContent = tr('口の色と線を初期値に戻す'); b.style.marginTop = '6px';
+   b.addEventListener('click', () => { applySaved(mdef); for (const f of inputs) f(); saveMouth(); });
+   root.appendChild(b);
+ }
+@@ -4699,17 +4764,17 @@
+   const physOut = () => { const o = {}; for (const s of PHYS) { o[s.id] = {}; for (const sl of PHYS_SLIDERS) o[s.id][sl.key] = Math.round(s[sl.key] * 100) / 100; } return o; };
+   const savePhys = () => { try { localStorage.setItem(PHYS_KEY, JSON.stringify(physOut())); } catch (e) { /* 同上 */ } };
+   model.physicsOut = physOut;
+-  const root = uiSection('physics', `揺れ物（${PHYS.length} 個）`);   // 1 つずつの名前（model.json の physics の label）は、下の各行に出す
++  const root = uiSection('physics', tr('揺れ物（{0} 個）', PHYS.length));   // 1 つずつの名前（model.json の physics の label）は、下の各行に出す
+   const lists = [];
+   for (const s of PHYS) {
+-    const t = document.createElement('div'); t.textContent = s.label || s.id; t.style.cssText = 'margin-top:6px;color:#cfd3e0';
++    const t = document.createElement('div'); t.textContent = tr(s.label || s.id); t.style.cssText = 'margin-top:6px;color:#cfd3e0';
+     root.appendChild(t);
+     const list = PHYS_SLIDERS.map((sl) => Object.assign({}, sl));
+     buildSliders(root, list, s, savePhys);
+     lists.push([s, list]);
+   }
+   const b = document.createElement('button');
+-  b.textContent = '揺れ物を初期値に戻す'; b.style.marginTop = '6px';
++  b.textContent = tr('揺れ物を初期値に戻す'); b.style.marginTop = '6px';
+   b.addEventListener('click', () => { for (const [s, list] of lists) for (const sl of list) { s[sl.key] = s.def[sl.key]; sl.input.value = s[sl.key]; sl.show(); } savePhys(); });
+   root.appendChild(b);
+ }
+@@ -4723,15 +4788,15 @@
+   const saveEye = () => { try { localStorage.setItem(EKEY, JSON.stringify(eyeTune)); } catch (e) { /* 同上 */ } };
+   const root = uiSection('eye', '瞳の動き（ぷるん・うるみ）');
+   const note = document.createElement('div');
+-  note.textContent = 'まばたきのあと、瞳がぷるんと揺れます。「まばたきさせる」を押すと、すぐに見られます。0 にすると、その動きは無くなります。';
++  note.textContent = tr('まばたきのあと、瞳がぷるんと揺れます。「まばたきさせる」を押すと、すぐに見られます。0 にすると、その動きは無くなります。');
+   note.style.cssText = 'color:#9aa0b0;margin-bottom:6px';
+   root.appendChild(note);
+-  const bb = document.createElement('button'); bb.id = 'blinkNow'; bb.textContent = 'まばたきさせる'; bb.style.marginBottom = '6px';
++  const bb = document.createElement('button'); bb.id = 'blinkNow'; bb.textContent = tr('まばたきさせる'); bb.style.marginBottom = '6px';
+   bb.addEventListener('click', () => { if (mode === 'manual' || mode === 'camera') setMode('mouse'); if (!blink.steps) blink.next = 0; });
+   root.appendChild(bb);
+   buildSliders(root, EYE_TUNE, eyeTune, saveEye);
+   const b = document.createElement('button');
+-  b.textContent = '瞳の動きを初期値に戻す'; b.style.marginTop = '6px';
++  b.textContent = tr('瞳の動きを初期値に戻す'); b.style.marginTop = '6px';
+   b.addEventListener('click', () => { for (const t of EYE_TUNE) { eyeTune[t.key] = t.def; t.input.value = t.def; t.show(); } saveEye(); });
+   root.appendChild(b);
+ }
+@@ -4739,11 +4804,10 @@
+ let vowelsOut = null;   // 「OBS 用の URL」に入れる、母音の形（初期値と違う物だけ）
+ if (model.mouthVector && model.mouthVector.style === 2) {
+   const root = $('#vowels');
+-  root.insertAdjacentHTML('beforeend', '<h3>母音の口の大きさ</h3>');
++  panelHeading(root, '母音の口の大きさ');
+   const note = document.createElement('div'); note.className = 'hint'; note.style.cssText = 'margin:0 0 6px';
+-  note.textContent = '母音を押すと、その口の形で止まります。下のスライダーで、声を出したときの、いちばん大きく開いた形を決めてください。もう一度押すと、止めるのをやめます。';
++  note.textContent = tr('母音を押すと、その口の形で止まります。下のスライダーで、声を出したときの、いちばん大きく開いた形を決めてください。もう一度押すと、止めるのをやめます。');
+   root.appendChild(note);
+-  const JA = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+   const row = document.createElement('div'); row.className = 'row'; row.id = 'vowelrow'; root.appendChild(row);
+   const box = document.createElement('div'); box.style.marginTop = '6px'; root.appendChild(box);
+   // キーの形の口では、絵に掛ける足し（KM_SHAPE）のスライダーにする。ベクターの口では、今までどおり VOWEL_SHAPE
+@@ -4751,7 +4815,7 @@
+   // ここに出すのは、開き・幅・上下の位置の 3 つ。式で描く口（前の作り方）の残りの項目は、「キャラを作る人向け」に出す
+   const P_KEYS = S_KEYS.slice(0, 3), A_KEYS = S_KEYS.slice(3);
+   const abox = A_KEYS.length ? uiSection('vowels', '母音の口の形（くわしく）') : null;
+-  if (abox) { const n2 = document.createElement('div'); n2.className = 'hint'; n2.style.marginTop = '0'; n2.textContent = '「好みに合わせる」の「母音の口の大きさ」で母音を選ぶと、その母音の、残りの項目がここに出ます。'; abox.appendChild(n2); }
++  if (abox) { const n2 = document.createElement('div'); n2.className = 'hint'; n2.style.marginTop = '0'; n2.textContent = tr('「好みに合わせる」の「母音の口の大きさ」で母音を選ぶと、その母音の、残りの項目がここに出ます。'); abox.appendChild(n2); }
+   const saveShapes = () => { try { localStorage.setItem(S_STORE, JSON.stringify(S_VAL)); } catch (e) { /* 保存できなくても動作は続ける */ } };
+   const shapesOut = () => { const o = {}; for (const v of LS.VOWELS) { o[v] = {}; for (const k of S_KEYS) o[v][k.key] = Math.round(S_VAL[v][k.key] * 100) / 100; } return o; };
+   if (keyMouth) model.keyMouthShapesOut = shapesOut; else model.mouthShapesOut = shapesOut;
+@@ -4763,14 +4827,14 @@
+     for (const k of LS.VOWELS) { const on = k === shapeEdit; btns[k].classList.toggle('on', on); groups[k].el.style.display = on ? '' : 'none'; if (groups[k].ael) groups[k].ael.style.display = on ? '' : 'none'; }
+   };
+   for (const v of LS.VOWELS) {
+-    const b = document.createElement('button'); b.textContent = JA[v]; b.addEventListener('click', () => pick(v)); row.appendChild(b); btns[v] = b;
++    const b = document.createElement('button'); b.textContent = vowels[v]; b.addEventListener('click', () => pick(v)); row.appendChild(b); btns[v] = b;
+     const el = document.createElement('div'); el.style.display = 'none'; box.appendChild(el);
+     const list = P_KEYS.map((k) => Object.assign({}, k, keyMouth && k.key !== 'y' ? { fmt: pct } : {}));
+     buildSliders(el, list, S_VAL[v], saveShapes);
+     let ael = null, alist = [];
+     if (abox) { ael = document.createElement('div'); ael.style.display = 'none'; abox.appendChild(ael); alist = A_KEYS.map((k) => Object.assign({}, k)); buildSliders(ael, alist, S_VAL[v], saveShapes); }
+     const resetOne = () => { for (const k of list.concat(alist)) { S_VAL[v][k.key] = S_INIT[v][k.key]; k.input.value = S_VAL[v][k.key]; k.show(); } };
+-    const r = document.createElement('button'); r.textContent = '「' + JA[v] + '」を初期値に戻す'; r.style.marginTop = '4px';
++    const r = document.createElement('button'); r.textContent = tr('「{0}」を初期値に戻す', vowels[v]); r.style.marginTop = '4px';
+     r.addEventListener('click', () => { resetOne(); saveShapes(); });
+     el.appendChild(r);
+     groups[v] = { el, ael, resetOne };
+@@ -4781,7 +4845,7 @@
+ // ---- マイクの口パク（好みに合わせる）。値はブラウザに保存する（キャラではなく、話す人とマイクに付く値）
+ {
+   const root = $('#p_lip');
+-  root.insertAdjacentHTML('beforeend', '<h3>マイクの口パク</h3>');
++  panelHeading(root, 'マイクの口パク');
+   const LIP_ITEMS = [
+     { key: 'gain', label: '口パクの大きさ', min: 0.3, max: 3, def: 1, fmt: pct },
+     { key: 'gate', label: '小さい音を無視', min: 0.002, max: 0.06, def: 0.012, fmt: (v) => v.toFixed(3) },
+@@ -4795,16 +4859,15 @@
+     const SENS = [{ key: 'sens', label: 'マイクの感度', min: 0.5, max: 8, def: 1, step: 0.1, fmt: (v) => '×' + v.toFixed(1) }];
+     if (typeof lipSet.sens !== 'number') lipSet.sens = 1;
+     buildSliders(box, SENS, lipSet, () => LS.saveSettings(lipSet));
+-    const sh = document.createElement('div'); sh.className = 'hint'; sh.textContent = '喋っても 口の開きが小さいときは 上げる（喋ったときに、上の棒が いっぱいまで 伸びるくらいが 目安）'; box.appendChild(sh);
++    const sh = document.createElement('div'); sh.className = 'hint'; sh.textContent = tr('喋っても 口の開きが小さいときは 上げる（喋ったときに、上の棒が いっぱいまで 伸びるくらいが 目安）'); box.appendChild(sh);
+     PREF_RESETS.push(() => { lipSet.sens = 1; SENS[0].input.value = 1; SENS[0].show(); LS.saveSettings(lipSet); });
+   }
+   const note = document.createElement('div'); note.className = 'hint';
+-  note.textContent = '口の形が声と合わないときは、「声を覚えさせる」を押して、案内のとおりに「あー」「いー」…と 1 つずつ、のばして言ってください。';
++  note.textContent = tr('口の形が声と合わないときは、「声を覚えさせる」を押して、案内のとおりに「あー」「いー」…と 1 つずつ、のばして言ってください。');
+   root.appendChild(note);
+-  const JA = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+   const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px';
+   const info = document.createElement('div'); info.id = 'lipinfo'; info.className = 'hint'; info.style.minHeight = '1.5em';
+-  const showCal = () => { const c = lipSet.centers || {}; info.textContent = '覚えた声: ' + (LS.VOWELS.filter((v) => c[v]).map((v) => JA[v]).join(' ') || 'なし（一般的な値 ×「声の高さ」を使っています）'); };
++  const showCal = () => { const c = lipSet.centers || {}; info.textContent = tr('覚えた声: ') + (LS.VOWELS.filter((v) => c[v]).map((v) => vowels[v]).join(' ') || tr('なし（一般的な値 ×「声の高さ」を使っています）')); };
+   // 声を覚えさせる: あ → お を、1 つずつ案内する（押してから言い始めるまでの間を取る）
+   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+   let busy = false;
+@@ -4813,53 +4876,53 @@
+     busy = true; btn.classList.add('on');
+     try {
+       if (!lip) { $('#mic').checked = true; await startMic(); }
+-      if (!lip) { info.textContent = 'マイクを使えませんでした。ブラウザの、マイクの許可を確かめてください。'; return; }
++      if (!lip) { info.textContent = tr('マイクを使えませんでした。ブラウザの、マイクの許可を確かめてください。'); return; }
+       for (let i = 0; i < list.length; i++) {
+         const v = list[i], cnt = list.length > 1 ? '（' + (i + 1) + ' / ' + list.length + '）' : '';
+         let r = null;
+         for (let k = 0; k < 2 && !r && lip; k++) {
+-          info.textContent = (k ? '聞き取れませんでした。もう一度、' : '') + '「' + JA[v] + 'ー」と、のばして言ってください…' + cnt;
++          info.textContent = (k ? tr('聞き取れませんでした。もう一度、') : '') + tr('「{0}ー」と、のばして言ってください…', vowels[v]) + cnt;
+           await wait(700);
+           if (lip) r = await lip.calibrate(v, 1300);
+         }
+-        if (!r) { info.textContent = '「' + JA[v] + '」が聞き取れませんでした。静かな所で、もう一度押してください。'; return; }
++        if (!r) { info.textContent = tr('「{0}」が聞き取れませんでした。静かな所で、もう一度押してください。', vowels[v]); return; }
+       }
+       showCal();
+     } finally { busy = false; btn.classList.remove('on'); }
+   };
+-  const wiz = document.createElement('button'); wiz.id = 'lipwiz'; wiz.textContent = '声を覚えさせる';
+-  wiz.title = '「あ」から「お」まで、順に 1 秒ずつ、あなたの声を覚えます';
++  const wiz = document.createElement('button'); wiz.id = 'lipwiz'; wiz.textContent = tr('声を覚えさせる');
++  wiz.title = tr('「あ」から「お」まで、順に 1 秒ずつ、あなたの声を覚えます');
+   wiz.addEventListener('click', () => learn(LS.VOWELS, wiz));
+   row.appendChild(wiz);
+   const row2 = document.createElement('div'); row2.className = 'row hint'; row2.style.gap = '2px';
+-  row2.appendChild(document.createTextNode('1 つだけ覚え直す:'));
++  row2.appendChild(document.createTextNode(tr('1 つだけ覚え直す:')));
+   for (const v of LS.VOWELS) {
+-    const b = document.createElement('button'); b.textContent = JA[v]; b.className = 'ghost mini';
+-    b.title = '「' + JA[v] + '」だけ、覚え直す';
++    const b = document.createElement('button'); b.textContent = vowels[v]; b.className = 'ghost mini';
++    b.title = tr('「{0}」だけ、覚え直す', vowels[v]);
+     b.addEventListener('click', () => learn([v], b));
+     row2.appendChild(b);
+   }
+-  const clr = document.createElement('button'); clr.textContent = '忘れる'; clr.className = 'ghost';
++  const clr = document.createElement('button'); clr.textContent = tr('忘れる'); clr.className = 'ghost';
+   clr.addEventListener('click', () => { lipSet.centers = null; LS.saveSettings(lipSet); showCal(); });
+   row.appendChild(clr);
+   root.appendChild(row); root.appendChild(row2); root.appendChild(info); showCal();
+   // 口のデモ（音は出さない）: 「口パクデモ」は、ふだんの画面に置く。「あいうえお」は、母音の口の大きさの所に置く
+   const demos = $('#demos');
+-  const talk = document.createElement('button'); talk.id = 'talkdemo'; talk.textContent = '口パクデモ';
+-  talk.title = 'せりふの母音どおりに口を動かします（音は出ません）。もう一度押すと止まります';
++  const talk = document.createElement('button'); talk.id = 'talkdemo'; talk.textContent = tr('口パクデモ');
++  talk.title = tr('せりふの母音どおりに口を動かします（音は出ません）。もう一度押すと止まります');
+   const showTalk = () => talk.classList.toggle('on', talkDemo >= 0);
+   talk.addEventListener('click', () => { if (talkDemo >= 0) { talkDemo = -1; if (!micOn) restMouth(); } else talkDemo = performance.now() / 1000; showTalk(); });
+   demos.appendChild(talk); showTalk();
+-  const demo = document.createElement('button'); demo.id = 'aiueo'; demo.textContent = 'あいうえお と言わせる';
+-  demo.title = '「あ・い・う・え・お」を順に 2 回言わせます（音は出ません）';
++  const demo = document.createElement('button'); demo.id = 'aiueo'; demo.textContent = tr('あいうえお と言わせる');
++  demo.title = tr('「あ・い・う・え・お」を順に 2 回言わせます（音は出ません）');
+   demo.addEventListener('click', () => { talkDemo = -1; showTalk(); lipDemo = performance.now() / 1000; });
+   const vr = $('#vowelrow');
+   if (vr) { demo.className = 'ghost'; vr.appendChild(demo); } else demos.appendChild(demo);
+ }
+ // ---- 「好みを全部もとに戻す」（動きの好み・向きの上限・マイクの口パクの 3 本・母音の口の大きさ。覚えた声は、消さない）
+ {
+-  const b = document.createElement('button'); b.id = 'prefreset'; b.className = 'wide'; b.textContent = '好みを全部もとに戻す';
+-  b.title = '動きの好み・向きの上限・マイクの口パク・母音の口の大きさを、このキャラの初期値に戻します（覚えた声は、消しません）';
++  const b = document.createElement('button'); b.id = 'prefreset'; b.className = 'wide'; b.textContent = tr('好みを全部もとに戻す');
++  b.title = tr('動きの好み・向きの上限・マイクの口パク・母音の口の大きさを、このキャラの初期値に戻します（覚えた声は、消しません）');
+   b.style.marginTop = '14px';
+   b.addEventListener('click', () => { for (const f of PREF_RESETS) f(); });
+   $('#p_reset').appendChild(b);
+@@ -4889,15 +4952,15 @@
+   const root = uiSection('exprEdit', '表情を作る・直す（目・瞳・眉の混ぜ方）');
+   const note = document.createElement('div');
+   note.style.cssText = 'color:#9aa0b0;margin-bottom:6px';
+-  note.textContent = '表情のボタンを 1 つ選んでから、スライダーを動かすと、その表情の 目・瞳・眉が すぐ変わります（「通常」は 変えられません）。決まったら「この表情の値を書き出す」で 出た文字を 貼ってください。ページを開き直すと、もとの値に戻ります。';
++  note.textContent = tr('表情のボタンを 1 つ選んでから、スライダーを動かすと、その表情の 目・瞳・眉が すぐ変わります（「通常」は 変えられません）。決まったら「この表情の値を書き出す」で 出た文字を 貼ってください。ページを開き直すと、もとの値に戻ります。');
+   root.appendChild(note);
+   const cur = document.createElement('div'); cur.style.cssText = 'margin-bottom:6px;font-weight:bold'; root.appendChild(cur);
+   {   // 実験 26: 演技で 使う顔（表情のボタンには 出していない）も、ここで 選んで 直せるようにする。押すと、その顔のまま 止まる（戻すときは、表情のボタンを 押す）
+     const faces = ['大泣き', '仰天', '激怒', '激怒_怒鳴る'].filter((n) => (model.faceExprs || {})[n] && !model.faceExprs[n].eyes);   // ここは、表情の表に 足す所より 前に 走るので、モデルの設定で 見る。目が 古い作り（絵を貼った目）の物は 出さない
+     if (faces.length) {
+       const row = document.createElement('div'); row.className = 'row'; row.id = 'exprEditFaces'; row.style.marginBottom = '6px';
+-      const lb = document.createElement('span'); lb.textContent = '演技の顔を 選ぶ: '; lb.style.cssText = 'color:#9aa0b0;align-self:center'; row.appendChild(lb);
+-      for (const n of faces) { const fb = document.createElement('button'); fb.dataset.face = n; fb.textContent = n; fb.addEventListener('click', () => setExpr(n)); row.appendChild(fb); }
++      const lb = document.createElement('span'); lb.textContent = tr('演技の顔を 選ぶ:') + ' '; lb.style.cssText = 'color:#9aa0b0;align-self:center'; row.appendChild(lb);
++      for (const n of faces) { const fb = document.createElement('button'); fb.dataset.face = n; fb.textContent = tr(n); fb.addEventListener('click', () => setExpr(n)); row.appendChild(fb); }
+       root.appendChild(row);
+     }
+   }
+@@ -4909,9 +4972,9 @@
+   exprEditSync = () => {
+     const e = EXPR[exprName] || {};
+     for (const t of EE) { val[t.key] = typeof e[t.key] === 'number' ? e[t.key] : t.def; if (t.input) { t.input.value = val[t.key]; if (t.show) t.show(); } }
+-    cur.textContent = '今の表情: ' + exprName;
++    cur.textContent = tr('今の表情: ') + tr(exprName);
+   };
+-  const b = document.createElement('button'); b.id = 'exprEditOut'; b.textContent = 'この表情の値を書き出す'; b.style.marginTop = '6px';
++  const b = document.createElement('button'); b.id = 'exprEditOut'; b.textContent = tr('この表情の値を書き出す'); b.style.marginTop = '6px';
+   let ta = null;
+   b.addEventListener('click', () => {
+     const e = EXPR[exprName] || {}, fe = (model.faceExprs || {})[exprName] || {}, o = {}, r2 = (v) => Math.round(v * 100) / 100;
+@@ -4929,7 +4992,7 @@
+   const root = uiSection('export', '今の調整値を書き出す（初期値にする）');
+   const EXPORT_SKIP = new Set(['yaw', 'pitch', 'roll', 'bodyX', 'mouthOpen']);
+   const b = document.createElement('button');
+-  b.textContent = '今の調整値を書き出す';
++  b.textContent = tr('今の調整値を書き出す');
+   // 文字の欄は、押されたときに初めて作る（最初から置くと、ヘッドレス Chrome での撮影が時々固まった）
+   let ta = null;
+   const makeTa = () => {
+@@ -4947,6 +5010,7 @@
+     for (const p of PARAMS) if (!EXPORT_SKIP.has(p.key)) o.params[p.key] = pv(p.key);
+     o.view = { cx: Math.round(VIEW.cx), cy: Math.round(VIEW.cy), zoom: r2(1060 / VIEW.half) };
+     for (const t of TUNE) o.tune[t.key] = r2(tune[t.key]);
++    if (hairMeshStep > 1) o.tune.hairMeshStep = hairMeshStep;   // 画面にスライダーのない設定も、tune を書き戻すときに残す
+     if (model.mouthVector) o.mouthVector = model.mouthVector;
+     if (hairColOn() || model.hairColor) o.hairColor = Object.assign({}, model.hairColor || {}, { hue: Math.round(HAIRC.hue), sat: r2(HAIRC.sat), val: r2(HAIRC.val), hi: r2(HAIRC.hi) });   // 髪の色（実験 27）: 絵のままなら 書かない
+     if (LAYERS.some((L) => L.path === '頭/帽子') && !PHYS_BY_LAYER['帽子']) o.hat = { sway: r2(HAT_SWAY) };
+@@ -4956,7 +5020,7 @@
+     o.eyeTune = {}; for (const t of EYE_TUNE) o.eyeTune[t.key] = r2(eyeTune[t.key]);
+     if (!ta) makeTa();
+     ta.value = JSON.stringify(o, null, 1); ta.select();
+-    const done = (ok) => { msg.textContent = (ok ? 'コピーしました。' : '下の文字を選んでコピーしてください。') + 'char.json の同じ名前の項目（tune・params・view・mouthVector・hat・physics_tune・mouthShapes・keyMouthShapes・eyeTune）と置き換えて、モデルを書き出し直すと初期値になります。params（目・視線・眉・瞳・ほほ・口の値）は、「手で動かす」で動かしているときは、そのスライダーの今の値、それ以外のときは、今の初期値です（顔の向き・体の左右・口の開きは 入りません）。view は、今の映す範囲です。「動きの好み」の % は、使う人の好みなので、入りません。'; };
++    const done = (ok) => { msg.textContent = (ok ? tr('コピーしました。') : tr('下の文字を選んでコピーしてください。')) + tr('char.json の同じ名前の項目（tune・params・view・mouthVector・hat・physics_tune・mouthShapes・keyMouthShapes・eyeTune）と置き換えて、モデルを書き出し直すと初期値になります。params（目・視線・眉・瞳・ほほ・口の値）は、「手で動かす」で動かしているときは、そのスライダーの今の値、それ以外のときは、今の初期値です（顔の向き・体の左右・口の開きは 入りません）。view は、今の映す範囲です。「動きの好み」の % は、使う人の好みなので、入りません。'); };
+     done(false);   // 先に案内を出す（コピーの結果が返ってこない環境がある）
+     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), () => done(false));
+   });
+@@ -4973,11 +5037,11 @@
+   const saveClip = () => { try { const o = {}; for (const k of ['x', 'y', 'h', 'vol']) if (!CLIP.url[k]) o[k] = CLIP.pos[k]; localStorage.setItem(CKEY, JSON.stringify({ pos: o, base: B })); } catch (e) { /* 保存できなくても 動作は 続ける */ } };   // URL で 決めた 項目は 保存しない
+   const hvRun = () => gkRun.on && gkRun.kind === 'hyokov';   // 動画を 流している 演技の 最中は、止めた コマを 出さない（出すと 動画が 止まって 飛び出す。コードの 見直し）。終わったら clipStep が 出す
+   const note = document.createElement('div'); note.style.cssText = 'color:#9aa0b0;margin:0 0 6px;font-size:12px';
+-  note.textContent = '動画: ' + CLIP.file + '（' + (CLIP.key === 'green' ? '緑の背景を抜く' : '背景が透明') + '）。読み込み中…';
++  note.textContent = tr('動画: ') + CLIP.file + '（' + (CLIP.key === 'green' ? tr('緑の背景を抜く') : tr('背景が透明')) + tr('）。読み込み中…');
+   root.appendChild(note);
+   const al = document.createElement('label'); al.className = 'chk';
+-  al.innerHTML = '<input type="checkbox"> 止めて 重ねて 見る（位置合わせ）';
+-  const ac = al.firstChild; ac.checked = CLIP_ALIGN.on;
++  const ac = document.createElement('input'); ac.type = 'checkbox'; ac.checked = CLIP_ALIGN.on;
++  al.append(ac, ' ' + tr('止めて 重ねて 見る（位置合わせ）'));
+   ac.addEventListener('change', () => { CLIP_ALIGN.on = ac.checked; if (hvRun()) return; if (ac.checked) CLIP.still(CLIP_ALIGN.t); else CLIP.stop(); });
+   root.appendChild(al);
+   const sl = document.createElement('div'); sl.style.marginTop = '4px'; root.appendChild(sl);
+@@ -4986,17 +5050,17 @@
+   const ITEMS = [
+     { key: 'x', label: '左右（まん中）', min: Math.round(B.x - 1600), max: Math.round(B.x + 1600), step: 1 },
+     { key: 'y', label: '上下（まん中）', min: Math.round(B.y - 1600), max: Math.round(B.y + 1600), step: 1 },
+-    { key: 'h', label: '大きさ', min: Math.round(B.h * 0.3), max: Math.round(B.h * 3), step: 1, fmt: (v) => Math.round(v / B.h * 100) + '%' },
++    { key: 'h', label: japanese ? '大きさ' : '视频尺寸', min: Math.round(B.h * 0.3), max: Math.round(B.h * 3), step: 1, fmt: (v) => Math.round(v / B.h * 100) + '%' },
+     { key: 'vol', label: '音の大きさ', min: 0, max: 1, step: 0.01, fmt: pct },
+   ];
+   buildSliders(sl, ITEMS, CLIP.pos, () => { CLIP.setVol(); saveClip(); });
+   CLIP.ok.then(() => {
+     const d = CLIP.dur(), inp = FR[0].input;
+     inp.max = String(d > 0 ? Math.max(d - 0.02, 0) : 30); FR[0].show();   // 長さが 分からない 動画は 30 秒まで
+-    note.textContent = '動画: ' + CLIP.file + '（' + (d > 0 ? d.toFixed(1) + ' 秒' : '長さ不明') + '・' + CLIP.video.videoWidth + '×' + CLIP.video.videoHeight + '・' + (CLIP.key === 'green' ? '緑の背景を抜く' : '背景が透明') + '）';
+-  }, () => { note.textContent = '動画を 読めませんでした: ' + CLIP.file; });
++    note.textContent = tr('動画: ') + CLIP.file + '（' + (d > 0 ? d.toFixed(1) + ' 秒' : tr('長さ不明')) + '・' + CLIP.video.videoWidth + '×' + CLIP.video.videoHeight + '・' + (CLIP.key === 'green' ? tr('緑の背景を抜く') : tr('背景が透明')) + '）';
++  }, () => { note.textContent = tr('動画を 読めませんでした: ') + CLIP.file; });
+   const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px'; root.appendChild(row);
+-  const btn = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', f); row.appendChild(b); return b; };
++  const btn = (label, f) => { const b = document.createElement('button'); b.textContent = tr(label); b.addEventListener('click', f); row.appendChild(b); return b; };
+   btn('流して見る（演技を出す）', () => gkPlay('hyokov'));
+   btn('初期値に戻す', () => { for (const k of ['x', 'y', 'h', 'vol']) CLIP.pos[k] = B[k]; for (const p of ITEMS) { p.input.value = String(CLIP.pos[p.key]); p.show(); } CLIP.setVol(); try { localStorage.removeItem(CKEY); } catch (e) { /* 同上 */ } });
+   let ta = null;
+@@ -5005,7 +5069,7 @@
+     const o = { hyokov: { file: CLIP.file, key: CLIP.key, x: Math.round(CLIP.pos.x), y: Math.round(CLIP.pos.y), h: Math.round(CLIP.pos.h), vol: Math.round(CLIP.pos.vol * 100) / 100, ...(CLIP.end > 0 ? { end: CLIP.end } : {}) } };   // 止める 秒（end）も 一緒に（実験 50d）
+     if (!ta) { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 3; ta.spellcheck = false; ta.style.cssText = 'width:100%;box-sizing:border-box;margin-top:6px;font:11px/1.4 Consolas,monospace;background:#1b1c22;color:#e8e8ea;border:1px solid #474a58;border-radius:6px'; root.appendChild(ta); root.appendChild(msg); }
+     ta.value = JSON.stringify(o); ta.select();
+-    const done = (ok) => { msg.textContent = (ok ? 'コピーしました。' : '上の文字を選んでコピーしてください。') + 'clips/' + MODEL_NAME + '/clips.json の hyokov に 書くと、配信（OBS）でも この位置になります。'; };
++    const done = (ok) => { msg.textContent = (ok ? tr('コピーしました。') : tr('上の文字を選んでコピーしてください。')) + tr('clips/{0}/clips.json の hyokov に 書くと、配信（OBS）でも この位置になります。', MODEL_NAME); };
+     done(false);
+     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), () => done(false));
+   });
+@@ -5036,18 +5100,28 @@
+   const xr = $('#exprs'), fr = xr.querySelector('.favs'), mr = xr.querySelector('.more');
+   const add = (name, root, key) => {
+     const b = document.createElement('button');
+-    b.dataset.name = name; b.textContent = name;
+-    if (key !== undefined) { const k = document.createElement('kbd'); k.textContent = key; b.appendChild(k); b.title = '数字キー ' + key + ' でも切り替え'; }
++    b.dataset.name = name; b.textContent = tr(name);
++    if (key !== undefined) { const k = document.createElement('kbd'); k.textContent = key; b.appendChild(k); b.title = tr('数字キー {0} でも切り替え', key); }
+     b.addEventListener('click', () => setExpr(name));
+     root.appendChild(b);
+   };
+   favs.forEach((n, i) => add(n, fr, i < 10 ? String((i + 1) % 10) : undefined));
+   const rest = names.filter((n) => !favs.includes(n));
+-  for (const n of rest) add(n, mr);
++  const hasMouths = !japanese && rest.includes('口型A');
++  for (const n of rest) {
++    if (hasMouths && n === '口型A') panelHeading(mr, '口型');
++    add(n, mr);
++  }
+   const tg = $('#exprtoggle'), OPEN_KEY = 'keshin2d.ui.exprs.v1';
+   let open = false;
+   try { open = localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { /* 保存が使えない環境では閉じたまま */ }
+-  const show = () => { xr.classList.toggle('open', open); tg.textContent = open ? '▾ ほかの表情を閉じる' : '▸ ほかの表情（' + rest.length + '）'; };
++  const show = () => {
++    xr.classList.toggle('open', open);
++    tg.textContent = open
++      ? tr(hasMouths ? '▾ 表情と口型を閉じる' : '▾ ほかの表情を閉じる')
++      : tr(hasMouths ? '▸ 表情と口型（{0}）' : '▸ ほかの表情（{0}）', rest.length);
++    tg.setAttribute('aria-expanded', String(open));
++  };
+   tg.addEventListener('click', () => { open = !open; try { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (e) { /* 同上 */ } show(); });
+   if (!rest.length) tg.parentElement.style.display = 'none';
+   show();
+@@ -5061,21 +5135,21 @@
+   if (!sel || !list.length) return;
+   if (!list.some((m) => m.name === MODEL_NAME)) list.push({ name: MODEL_NAME });   // 一覧に無いモデルを開いているときも、選ばれた状態で出す
+   if (list.length < 2) return;
+-  for (const m of list) { const o = document.createElement('option'); o.value = m.name; o.textContent = m.label || m.name; o.title = m.name; sel.appendChild(o); }
++  for (const m of list) { const o = document.createElement('option'); o.value = m.name; o.textContent = tr(m.label || m.name); o.title = m.name; sel.appendChild(o); }
+   sel.value = MODEL_NAME; sel.hidden = false; if (nm) nm.hidden = true;
+   // 選んだら、そのモデルで開き直す。配置・表情・調整の指定は、モデルごとの物なので引き継がない（髪の表示と背景だけ引き継ぐ）
+-  sel.addEventListener('change', () => { const p = new URLSearchParams(); p.set('model', sel.value); for (const k of ['hair', 'bg']) if (q.has(k)) p.set(k, q.get(k)); location.search = p.toString(); });
++  sel.addEventListener('change', () => { const p = new URLSearchParams(); p.set('model', sel.value); for (const k of ['hair', 'bg', 'lang']) if (q.has(k)) p.set(k, q.get(k)); location.search = p.toString(); });
+ }).catch(() => { /* 一覧が無ければ、名前の表示だけ */ });
+ // 「マウス」を押したら、表情も通常に戻す（いつでも、最初の状態へ戻れるように）
+ for (const b of document.querySelectorAll('#modes button')) b.addEventListener('click', () => { if (b.dataset.mode === 'mouse') setExpr('通常'); setMode(b.dataset.mode); });
+ $('#mic').addEventListener('change', (e) => { if (e.target.checked) startMic(); else stopMic(); });
+ { // マイクの音の大きさと、いま聞こえている母音（ふだんの画面）
+-  const bar = $('#micmeter i'), vw = $('#micvowel'), JA = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
++  const bar = $('#micmeter i'), vw = $('#micvowel');
+   let last = '';
+   setInterval(() => {
+     const w = micOn ? Math.round(100 * clamp(Math.sqrt(lipNow.vol) * 1.8, 0, 1)) + '%' : '0';
+     if (w !== last) { bar.style.width = w; last = w; }
+-    const t = micOn ? (JA[lipNow.top] || '') : '';
++    const t = micOn ? (vowels[lipNow.top] || '') : '';
+     if (vw.textContent !== t) vw.textContent = t;
+   }, 80);
+ }
+@@ -5159,7 +5233,13 @@
+   if (!showHair) p.set('hair', '0');
+   if (mode === 'camera' || mode === 'demo') p.set('mode', mode);
+   p.set('cx', Math.round(VIEW.cx)); p.set('cy', Math.round(VIEW.cy)); p.set('zoom', r3(1060 / VIEW.half));
++  // 軽量表示で開いたときは、OBS でも同じ網と落ち影を使う。
++  if (q.has('hairMeshStep')) {
++    p.set('hairMeshStep', hairMeshStep);
++    for (const s of SHADOWS) if (q.get('sh_' + s.id) === '0') p.set('sh_' + s.id, '0');
++  }
+   if (q.get('cue') === '1') p.set('cue', '1');   // 実験 44: 合図の入口（今の画面が 聞いていれば、OBS の画面も 聞く）
++  if (japanese) p.set('lang', 'ja');
+   if (Object.keys(set).length) p.set('set', JSON.stringify(set));
+   const url = location.origin + location.pathname + '?' + p.toString();
+   const msg = $('#obsmsg');
+@@ -5170,8 +5250,8 @@
+     msg.parentElement.insertBefore(box, msg);
+   }
+   box.value = url; box.select();
+-  const tail = 'OBS の「ブラウザ」ソースの URL に貼ってください。起動した黒い窓（サーバー）は、開いたままにします。調整を変えたら、もう一度コピーして貼り直します（マイクの声の覚えは、URL には入りません）。';
+-  const done = (ok) => { msg.textContent = (ok ? 'コピーしました。' : '上の文字を選んでコピーしてください。') + tail; };
++  const tail = tr('OBS の「ブラウザ」ソースの URL に貼ってください。起動した黒い窓（サーバー）は、開いたままにします。調整を変えたら、もう一度コピーして貼り直します（マイクの声の覚えは、URL には入りません）。');
++  const done = (ok) => { msg.textContent = (ok ? tr('コピーしました。') : tr('上の文字を選んでコピーしてください。')) + tail; };
+   done(false);   // 先に案内を出す（コピーの結果が返ってこない環境がある）
+   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
+ });
+@@ -5254,7 +5334,7 @@
+ else if (model.twin && model.twin.model && q.get('twin') !== '0') {
+   const feed = window.__twin = { mouse, target, kmVow, lipNow, VIEW, VIEW_BASE, HAIRC, P_OF, show: false, get mode() { return mode; }, get expr() { return exprName; } };
+   TWIN = (await import('./twin.js?v=' + JS_V)).setupTwin({
+-    name: String(model.twin.model).replace(/[^A-Za-z0-9_\-]/g, ''), q, view, feed,
++    name: String(model.twin.model).replace(/[^A-Za-z0-9_\-]/g, ''), q, view, feed, tr,
+     busy: () => gkRun.on || SING.on || !!(HANDS && HANDS.inUse()) || !!kidCall('__busy'),   // 実験 52: チビが 手・演技の 最中も、変身しない
+     setSkip: (v) => { skipDraw = v; }, anchor: document.getElementById('acts') || document.getElementById('hands'),
+     onArrive: () => { lifeKick(1.6); },
+@@ -5295,6 +5375,8 @@
+     pt0R: eyes.R.jig.t0, pt0L: eyes.L.jig.t0, puR: eyes.R.jig.py, puL: eyes.L.jig.py } });   // 実験 53c: 瞳のぷるんの 合図の時刻（秒）と、今の 縦の ふくらみ（確かめ用）   // 実験 38   // 実験 33: 口パクの確かめ用（いま いちばん強い母音・口の開き・母音のキーの重み）
+ // 揺れ物の今の状態（確認の道具 livecap.mjs --probe が読む。何回揺れて、何秒で止まるかを、数字で見るため）。J は、固い板（frame）の一次の変換
+ window.__param = (k, v) => { if (P_OF[k]) target[k] = clamp(+v, P_OF[k].min, P_OF[k].max); };   // 実験 34: 確認の道具（livecap.mjs の台本の eval）から「手で動かす」の値を 1 つ入れる（例: __param('squintR', 0.3)）。ふだんは 使わない
++// Capture the applied preset, including model overrides and all mouth keys, only on request.
++window.__preset = () => ({ name: exprName, parameters: structuredClone(EXPR[exprName]), weights: keyMouth ? { ...keyMouth.W } : {} });
+ window.__hands = () => (HANDS ? HANDS.state() : null);   // 手のギミックの今の状態（確認の道具が読む）
+ const swayName = (g) => Object.keys(CLUMP_SWAY).find((k) => CLUMP_SWAY[k] === g) || Object.keys(SWAY).find((k) => SWAY[k] === g) || '?';
+ window.__phys = () => PHYS.map((s) => ({ id: s.id, phi: s.phi, phi2: s.phi2, by: s.by, J: s.frameObj ? Array.from(s.frameObj.J) : null }))
+diff --git a/js/twin.js b/js/twin.js
+--- a/js/twin.js
++++ b/js/twin.js
+@@ -13,7 +13,7 @@
+ const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+ const lerp = (a, b, t) => a + (b - a) * t;
+ 
+-export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive, after }) {
++export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive, after, tr = (s) => s }) {
+   // 時間（秒）: 光る（タメ）→ 入れ替え（ヒュンっ）→ はずむ → 色が 戻る。URL の tw_glow=・tw_swap=・tw_pop=・tw_fade= で 試せる
+   const D = { glow: 0.34, swap: 0.15, pop: 0.3, fade: 0.42 };
+   for (const k of Object.keys(D)) if (q.has('tw_' + k)) D[k] = Math.max(0.02, +q.get('tw_' + k));
+@@ -24,9 +24,10 @@
+   function make() {
+     if (ifr) return;
+     ifr = document.createElement('iframe');
+-    ifr.id = 'twin'; ifr.title = 'ちびキャラ'; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
++    ifr.id = 'twin'; ifr.title = tr('ちびキャラ'); ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+     Object.assign(ifr.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0', pointerEvents: 'none', visibility: 'hidden', background: 'transparent', transformOrigin: '50% 100%' });
+     const p = new URLSearchParams({ model: name, twin: 'child', ui: '0', bg: 'transparent', clip: '0', hands: '0' });   // 実験 52: チビは 演技と 表情だけ（手と マイクは 出さない）
++    if (q.get('lang') === 'ja') p.set('lang', 'ja');
+     for (const k of ['seed', 'hair']) if (q.has(k)) p.set(k, q.get(k));
+     ifr.src = location.pathname + '?' + p.toString();
+     view.after(ifr);
+@@ -121,15 +122,15 @@
+     if (!btn) return;
+     const on = S.chibi || (S.tr && S.tr.to) || (S.want && S.want.to);
+     btn.classList.toggle('on', !!on);
+-    btn.firstChild.textContent = S.failed ? 'ちびキャラ（読めません）' : S.want && !S.ready ? '準備中…' + (S.prog > 0 ? ' ' + Math.round(S.prog * 100) + '%' : '') : on ? 'もとに戻る' : 'ちびキャラに変身';
++    btn.firstChild.textContent = S.failed ? tr('ちびキャラ（読めません）') : S.want && !S.ready ? tr('準備中…') + (S.prog > 0 ? ' ' + Math.round(S.prog * 100) + '%' : '') : on ? tr('もとに戻る') : tr('ちびキャラに変身');
+     btn.disabled = S.failed;
+   }
+   if (anchor && anchor.parentNode) {
+-    const head = document.createElement('h2'); head.id = 'twinh'; head.textContent = '変身';
++    const head = document.createElement('h2'); head.id = 'twinh'; head.textContent = tr('変身');
+     const row = document.createElement('div'); row.className = 'row'; row.id = 'twinrow';
+     btn = document.createElement('button'); btn.id = 'twinbtn'; btn.appendChild(document.createTextNode(''));
+     const kb = document.createElement('kbd'); kb.textContent = 'O'; btn.appendChild(kb);
+-    btn.title = 'キーの O でも 切り替えられます。チビの間は、演技と 表情だけ（手と マイクは 出ません）';
++    btn.title = tr('キーの O でも 切り替えられます。チビの間は、演技と 表情だけ（手と マイクは 出ません）');
+     btn.addEventListener('click', () => set(!(S.chibi || (S.want && S.want.to))));
+     row.appendChild(btn);
+     anchor.parentNode.insertBefore(row, anchor.nextSibling); anchor.parentNode.insertBefore(head, row);
+diff --git a/js/keyshape.js b/js/keyshape.js
+--- a/js/keyshape.js
++++ b/js/keyshape.js
+@@ -101,6 +101,7 @@
+     };
+     const wG = {}, wI = {};
+     const REST = clamp(typeof model.keyEyeRest === 'number' ? model.keyEyeRest : 1, 0.6, 1);
++    const tips = model.keyEyeBlink;   // [目尻の高さの差, 目頭の高さの差, 目頭の横の差]（モデルの画素）
+     const XF = (t) => sstep(0.38, 0.62, t);                                               // 絵を入れ替える、短い間
+     // そのキーで使う絵。途中のキー（o20・o50・o70）と見開き（wide）は、線だけを使い、絵は、開いた目（open）の絵を変形して使う。
+     // 絵が替わるのは、閉じる直前（閉じた目のキーと、いちばん近い途中のキーの間のまん中）の 1 回だけ。
+@@ -201,7 +202,18 @@
+         const v0 = i * ROWS;
+         const flat = k.L[j] - k.B[j] < 2 || q.po[i] === 2, pc = q.pj ? q.pj[i] : j, pin = !!q.pj && q.po[i] === 1;
+         const Lc = pin ? Bc + (r[(v0 + 6) * 2 + 1] - r[(v0 + 3) * 2 + 1]) * pinS : flat ? Bc : Lw[j];
+-        const x = e.lashX(r[i * ROWS * 2]);
++        // 開いた目と閉じた目で、まつげの先の角度が違う絵用。重なっている間だけ、
++        // 両方の先を、相手の重みのぶんだけ寄せる。位置は左右の目で鏡写し。
++        let x = r[i * ROWS * 2], shift = 0, fold = 0;
++        if (tips && (q === K.open || q === K.closed)) {
++          const w = q === K.open ? K.closed.w : -K.open.w;
++          const u = key === 'R' ? (x - xa) / n : 1 - (x - xa) / n;
++          const inner = clamp((u - 0.8) / 0.35, 0, 1);
++          x += (key === 'R' ? 1 : -1) * w * inner * tips[2];
++          shift = w * (inner * inner * tips[1] + sstep(0.065, 0.4, -u) * tips[0]);
++          fold = 0.88 * (1 - sstep(0, 0.11, u)) * sstep(0, 0.53, w);
++        }
++        x = e.lashX(x);
+         for (let rr = 0; rr < ROWS; rr++) {
+           let y;
+           // pin: 帯より上の行は、形を変えずに、帯の下のふちに付ける（帯の絵との重なりを残す）。閉じきる手前で、畳む（絵のいちばん上の行が伸びて、細い線になるのを止める）
+@@ -216,7 +228,8 @@
+             case 6: y = Lc; break;
+             default: y = r[(v0 + 7) * 2 + 1] + (Lc - (pin || q.po[i] === 2 ? r[(v0 + 6) * 2 + 1] : Math.max(k.L[j], Math.max(k.B[j], kT[j] + 1))));
+           }
+-          e.group.apply(x, y + dy, out);
++          if (fold && y > Bc) y -= (y - Bc) * fold;
++          e.group.apply(x, y + dy - shift, out);
+           d[(v0 + rr) * 2] = out[0]; d[(v0 + rr) * 2 + 1] = out[1];
+         }
+       }
+@@ -233,7 +246,7 @@
+       if (corner && ca > 0.004) { place(corner); drawRaw(corner.mesh, corner.tex, ca); }
+     };
+     // まつげ（キーの絵を、重みで加算する。makeLayer の中で呼ぶ）
+-    ke.drawLash = (dy = 0) => { for (const nm in K) { const q = K[nm]; if (q.w > 0.004) { place(q, dy); drawRaw(q.mesh, q.tex, q.w); } } };
++    ke.drawLash = (dy = 0, emit = drawRaw) => { for (const nm in K) { const q = K[nm]; if (q.w > 0.004) { place(q, dy); emit(q.mesh, q.tex, q.w); } } };
+     return ke;
+   }
+ 
+@@ -375,7 +388,7 @@
+       }
+       gl.bindBuffer(gl.ARRAY_BUFFER, m.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d);
+     };
+-    km.draw = () => { for (const nm of names) { const q = K[nm]; if (q.wi > 0.004) { place(q); drawRaw(q.mesh, q.tex, q.wi); } } };
++    km.draw = (emit = drawRaw) => { for (const nm of names) { const q = K[nm]; if (q.wi > 0.004) { place(q); emit(q.mesh, q.tex, q.wi); } } };
+     return km;
+   }
+ 
+diff --git a/tools/serve.py b/tools/serve.py
+--- a/tools/serve.py
++++ b/tools/serve.py
+@@ -1,11 +1,11 @@
+ # -*- coding: utf-8 -*-
+-"""Keshin2D をブラウザで開く（start.bat・start.sh が使う。Python 3.8 以上の標準ライブラリだけで動く）。
++"""在浏览器中打开 Keshin2D（start.bat・start.sh が使う。Python 3.8 以上の標準ライブラリだけで動く）。
+ 
+   python tools/serve.py [--model 名前] [--port 番号] [--no-browser] [--query "URL に足す指定"]
+ 
+ - このフォルダを http://127.0.0.1:<番号>/ で配り、ブラウザで index.html?model=<名前> を開く。
+ - 番号（既定 8770）が使われていれば、空いている番号を探す（最大 20 個先まで）。
+-- ブラウザは Google Chrome があれば Chrome、無ければ既定のブラウザ。
++- ブラウザは Google Chrome があれば Chrome、無ければ默认浏览器。
+ - ブラウザにキャッシュさせない（Cache-Control: no-store）。python -m http.server のままだと、
+   エンジンの js を直しても、ブラウザが前の版を使い続けることがある。
+ - 止めるとき: この窓で Ctrl+C を押すか、窓を閉じる。
+@@ -77,9 +77,9 @@
+         if path == "/cue":       # 合図を 1 つ受ける（実験 44）
+             c = urllib.parse.parse_qs(qs).get("c", [""])[0].strip()
+             if not CUE_OK.match(c):
+-                return self.reply(400, "合図の書き方が違います（例: hand:wave・act:gekido・expr:笑顔・sing:toggle）\n")
++                return self.reply(400, "指令格式错误（例如 hand:wave、act:gekido、expr:笑顔、sing:toggle）\n")
+             n = CUES.push(c)
+-            print("合図: %s（届いた画面 %d）" % (c, n))
++            print("指令：%s（%d 个页面收到）" % (c, n))
+             return self.reply(200, "ok %d\n" % n)
+         if path == "/events":    # 画面が 聞き続ける（Server-Sent Events）
+             return self.events()
+@@ -191,7 +191,7 @@
+         except OSError as e:
+             if e.errno not in ADDR_IN_USE and getattr(e, "winerror", None) not in ADDR_IN_USE:
+                 raise
+-    sys.exit("ポート %d〜%d が、どれも使われています。--port で別の番号を指定してください。" % (port, port + 20))
++    sys.exit("端口 %d 至 %d 均被占用。请用 --port 指定其他端口。" % (port, port + 20))
+ 
+ 
+ def main():
+@@ -201,40 +201,40 @@
+         except (AttributeError, ValueError):
+             pass
+     ap = argparse.ArgumentParser(description="Keshin2D をブラウザで開く")
+-    ap.add_argument("--model", default="kurage02", help="開くモデル（models/ の中のフォルダ名。既定 kurage02）")
+-    ap.add_argument("--port", type=int, default=8770, help="使うポートの番号（既定 8770。使われていれば次の番号）")
+-    ap.add_argument("--query", default="hair=1", help="URL に足す指定（既定 hair=1）")
+-    ap.add_argument("--no-browser", action="store_true", help="ブラウザを開かない")
+-    ap.add_argument("--lan", action="store_true", help="同じ LAN の スマートフォンからも 開けるようにする（合図の 操作用のページ remote.html を スマートフォンで 使うとき。家の中の ネットワークだけで）")
++    ap.add_argument("--model", default="kurage02", help="角色名（models/ 下的文件夹名，默认 kurage02）")
++    ap.add_argument("--port", type=int, default=8770, help="端口号（默认 8770，占用时依次尝试下一个）")
++    ap.add_argument("--query", default="hair=1", help="附加网址参数（默认 hair=1）")
++    ap.add_argument("--no-browser", action="store_true", help="仅启动服务，不自动打开浏览器")
++    ap.add_argument("--lan", action="store_true", help="允许同一局域网内的手机打开遥控页 remote.html（仅在可信网络中使用）")
+     o = ap.parse_args()
+ 
+     models = os.path.join(ROOT, "models")
+     if not os.path.isfile(os.path.join(models, o.model, "model.json")):
+         have = sorted(d for d in os.listdir(models) if os.path.isfile(os.path.join(models, d, "model.json"))) if os.path.isdir(models) else []
+-        sys.exit("モデル「%s」がありません（models/%s/model.json）。あるモデル: %s" % (o.model, o.model, ", ".join(have) or "なし"))
++        sys.exit("找不到角色「%s」（models/%s/model.json）。可用角色：%s" % (o.model, o.model, ", ".join(have) or "无"))
+ 
+     srv = bind(o.port, "0.0.0.0" if o.lan else "127.0.0.1")
+     port = srv.server_address[1]
+     url = "http://127.0.0.1:%d/index.html?model=%s%s" % (port, o.model, ("&" + o.query) if o.query else "")
+-    print("Keshin2D を配っています: " + url)
++    print("Keshin2D 本地预览： " + url)
+     if os.path.isfile(os.path.join(ROOT, "remote.html")):
+-        print("合図の 操作用のページ: http://127.0.0.1:%d/remote.html（画面の URL に cue=1 が あるとき、ボタンで 手・演技・表情・歌を 出せる）" % port)
++        print("遥控器： http://127.0.0.1:%d/remote.html （在角色页网址末尾加 &cue=1 即可接收指令）" % port)
+     if o.lan:
+         try:   # 自分の LAN の番号を 知るだけ（何も 送らない）
+             s_ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+             s_.connect(("192.0.2.1", 9))
+             ip = s_.getsockname()[0]
+             s_.close()
+-            print("  スマートフォンからは: http://%s:%d/remote.html（同じ LAN の中だけ）" % (ip, port))
++            print("  手机遥控器： http://%s:%d/remote.html （仅限同一局域网）" % (ip, port))
+         except OSError:
+             pass
+     if not o.no_browser:
+-        threading.Timer(0.3, lambda: print("  " + open_browser(url) + " で開きました")).start()
+-    print("止めるとき: この窓で Ctrl+C を押すか、窓を閉じてください。")
++        threading.Timer(0.3, lambda: print("  " + open_browser(url) + " 已打开")).start()
++    print("使用时请保留此窗口。按 Ctrl+C 或关闭窗口可停止服务。")
+     try:
+         srv.serve_forever()
+     except KeyboardInterrupt:
+-        print("\n止めました。")
++        print("\n服务已停止。")
+     finally:
+         srv.server_close()
+ 
+diff --git a/partsgen/tools/chromeclose.mjs b/partsgen/tools/chromeclose.mjs
+--- a/partsgen/tools/chromeclose.mjs
++++ b/partsgen/tools/chromeclose.mjs
+@@ -60,6 +60,9 @@
+ 
+ // 起動時に足す指定。シークレットモード + 裏での通信・更新・同期をしない（プロファイルに余計な物を書かせない。CPU も使わせない）
+ export const CHROME_FLAGS = ['--incognito', '--no-first-run', '--no-default-browser-check', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-extensions'];
++// Edge の再起動で DevTools の接続先が変わるのを防ぐ。
++export const WINDOWS_EDGE = process.platform === 'win32' && path.basename(CHROME || '').toLowerCase() === 'msedge.exe';
++if (WINDOWS_EDGE) CHROME_FLAGS.push('--edge-skip-compat-layer-relaunch');
+ 
+ // 使い回すプロファイルのフォルダ。同じ名前を、同時に 2 つの Chrome で使わない（撮影は同時に走らせない）
+ export function profDir(name) {
+diff --git a/partsgen/tools/uicheck.mjs b/partsgen/tools/uicheck.mjs
+--- a/partsgen/tools/uicheck.mjs
++++ b/partsgen/tools/uicheck.mjs
+@@ -19,11 +19,21 @@
+ import { tmpdir } from 'node:os';
+ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+-import { closeChrome, CHROME, profDir, CHROME_FLAGS, RENDER_FLAGS, lowPriority } from './chromeclose.mjs';
++import { closeChrome, CHROME, WINDOWS_EDGE, profDir, CHROME_FLAGS, RENDER_FLAGS, lowPriority } from './chromeclose.mjs';
+ lowPriority();   // PC を重くしない: 優先度を下げてから Chrome を起動する（chromeclose.mjs に経緯）
+ 
+ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+ const [model = 'kurage02', outDir = path.join(tmpdir(), 'uicheck'), extra = ''] = process.argv.slice(2);
++const jp = new URLSearchParams(extra).get('lang') === 'ja';
++const ui = jp ? {
++  modes: 'マウス|カメラ|おまかせ', lively: '元気', standard: 'ふつう', calm: 'おちついた', hue: /色合い/,
++  sway: /髪と飾りの揺れ/, yaw: /左右の上限/, vowel: 'あ', open: /開き/, resetA: '「あ」を初期値に戻す',
++  iris: /^\s*瞳の立体感/, export: '今の調整値を書き出す', tracking: /追従中/, failed: /できませんでした/,
++} : {
++  modes: '鼠标|摄像头|自动演示', lively: '活泼', standard: '标准', calm: '沉稳', hue: /色相/,
++  sway: /头发和饰品摆幅/, yaw: /左右转头上限/, vowel: '啊', open: /开合度/, resetA: '重置「啊」口型',
++  iris: /^\s*眼珠立体感/, export: '导出当前参数', tracking: /摄像头跟随中/, failed: /启动失败/,
++};
+ if (!CHROME) { console.log('NG Chrome / Edge が見つかりません（環境変数 AVATAR_CHROME で、実行ファイルを指定できます）'); process.exit(1); }
+ await mkdir(outDir, { recursive: true });
+ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+@@ -44,8 +54,21 @@
+ // ---- Chrome を起動して、操作用の接続（CDP）をつなぐ
+ const prof = profDir('uicheck');   // 使い回すプロファイル（chromeclose.mjs に経緯）
+ // Web カメラの確認は、Chrome のテスト用の偽のカメラで行う（許可の画面を出さない。実際のカメラの映像は使わない）
++const camera = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
++if (WINDOWS_EDGE) {
++  // Windows の Edge では内蔵のテスト映像が途中で止まる場合がある。白い棒が動く 1 秒の映像をループさせる。
++  const file = path.join(prof, 'test-camera.y4m'), size = 640 * 480;
++  const frames = [Buffer.from('YUV4MPEG2 W640 H480 F30:1 Ip A1:1 C420jpeg\n')];
++  for (let i = 0; i < 30; i++) {
++    const frame = Buffer.alloc(size * 1.5, 128).fill(48, 0, size);
++    for (let y = 100; y < 380; y++) frame.fill(216, y * 640 + 24 + i * 20, y * 640 + 32 + i * 20);
++    frames.push(Buffer.from('FRAME\n'), frame);
++  }
++  await writeFile(file, Buffer.concat(frames));
++  camera.push('--use-file-for-fake-video-capture=' + file);
++}
+ const chrome = spawn(CHROME, ['--headless=new', ...CHROME_FLAGS, ...RENDER_FLAGS, '--hide-scrollbars', '--window-size=1300,1000',
+-  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
++  ...camera,
+   '--remote-debugging-port=0', '--user-data-dir=' + prof, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+ let ws = null, bad = 0, browserWs = '';
+ const finish = async (code) => {
+@@ -122,7 +145,7 @@
+ 
+   // ================= ふだんの画面 =================
+   const modes = await ev(`[...document.querySelectorAll('#modes button')].map((b) => b.textContent)`);
+-  say(modes.length === 3 && await ev(`${q1('#modes button[data-mode="mouse"]')}.classList.contains('on')`), `動かし方は 3 つで、最初はマウス（${modes.join('・')}）`);
++  say(modes.join('|') === ui.modes && await ev(`${q1('#modes button[data-mode="mouse"]')}.classList.contains('on')`), `動かし方は 3 つで、最初はマウス（${modes.join('・')}）`);
+   // 口パクデモ（ふだんの画面にある）
+   say(await press(q1('#demos #talkdemo'), 900), '「口パクデモ」のボタンが、ふだんの画面にある');
+   await shot('3_talk_a'); await sleep(350); await shot('3_talk_b');
+@@ -192,19 +215,19 @@
+   await shot('10_prefs');
+   // 動きの好み: まとめボタンで、3 本が一緒に変わる
+   const userVals = () => ev(`[...document.querySelectorAll('#p_feel > label.sl')].map((l) => l.lastElementChild.textContent).join(' ')`);
+-  await press(byText('#presets button', '元気'));
++  await press(byText('#presets button', ui.lively));
+   const uv1 = await userVals();
+-  await press(byText('#presets button', 'ふつう'));
++  await press(byText('#presets button', ui.standard));
+   const uv2 = await userVals();
+   say(uv1 !== uv2 && /^100% 100% 100%$/.test(uv2), `「動きの好み」のまとめボタンで、揺れ・体・瞳が一緒に変わる（元気 ${uv1} → ふつう ${uv2}）`);
+   // まとめボタンを押すと、ためしの動き（顔を左右に振る）が入る（止まったままだと、揺れ方の違いが見えないため）
+   await sleep(2600);   // 前のためしの動きが終わるのを待つ
+   const yaw0 = Math.abs((await ev('window.__state()')).yaw);
+-  await press(byText('#presets button', '元気'), 0);
++  await press(byText('#presets button', ui.lively), 0);
+   let yawMax = 0; for (let i = 0; i < 12; i++) { await sleep(120); yawMax = Math.max(yawMax, Math.abs((await ev('window.__state()')).yaw)); }
+   await shot('10b_preview');
+   say(yaw0 < 6 && yawMax > 12, `まとめボタンを押すと、ためしに顔を振って見せる（顔の左右 ${yaw0.toFixed(1)} → 最大 ${yawMax.toFixed(1)}）`);
+-  await sleep(1500); await press(byText('#presets button', 'ふつう')); await sleep(2600);
++  await sleep(1500); await press(byText('#presets button', ui.standard)); await sleep(2600);
+   { // 髪の色（実験 27）: 色見本を 押すと 色合いが 変わり、「もとの色」で 戻る。画面の 髪の所の 色も 変わる（絵の画素で 見る）
+     const hasHair = await ev(`!!document.querySelector('#haircolors')`);
+     if (hasHair) {
+@@ -213,7 +236,7 @@
+       const h0 = (await ev('window.__state()')).hair;
+       await press(`document.querySelector('#haircolors button[data-hair="#3f72d8"]')`, 500);
+       const h1 = (await ev('window.__state()')).hair; await shot('10c_hair_blue');
+-      const moved = await dragSlider(labelOf('#p_hair', /色合い/), 1);
++      const moved = await dragSlider(labelOf('#p_hair', ui.hue), 1);
+       const h2 = (await ev('window.__state()')).hair;
+       await press(`document.querySelector('#haircolors button[data-hair="orig"]')`, 500);
+       const h3 = (await ev('window.__state()')).hair;
+@@ -221,9 +244,9 @@
+         `「髪の色」の 色見本と スライダーで 色が 変わり、「もとの色」で 戻る（色合い ${h0.hue} → 青 ${Math.round(h1.hue)} → つまみ ${moved} → ${h3.hue}。測った 地の色 ${h0.base ? h0.base.map((v) => Math.round(v)).join(',') : '無し'}）`);
+     }
+   }
+-  const swayV = await dragSlider(labelOf('#p_feel', '/髪と飾りの揺れ/'), 0);
++  const swayV = await dragSlider(labelOf('#p_feel', ui.sway), 0);
+   say(!!swayV && /^0（0%）/.test(swayV), `「髪と飾りの揺れ」を、いちばん左まで動かせる（${swayV}）`);
+-  await press(byText('#presets button', 'ふつう'));
++  await press(byText('#presets button', ui.standard));
+   // 飾りごとの揺れ: そのモデルにある揺れ物が、名前つきで 1 本ずつ出る（無いモデルには、欄が無い）
+   const nphys = await ev(`fetch('models/${model}/model.json').then((r) => r.json()).then((m) => (m.physics || []).length)`);
+   if (await press(q1('#physuser'))) {
+@@ -236,25 +259,25 @@
+   await press(byText('#dirs button', '右下'), 900);
+   await shot('11_dir_limit');
+   const manual = await ev(`document.body.classList.contains('mode-manual') && [...document.querySelectorAll('#dirs button')].some((b) => b.classList.contains('on'))`);
+-  const lim = await dragSlider(labelOf('#p_limits', '/左右の上限/'), 0);
++  const lim = await dragSlider(labelOf('#p_limits', ui.yaw), 0);
+   await sleep(700); await shot('11b_dir_limit_min');
+   say(ndir === 9 && manual && !!lim, `9 方向のボタンで顔が止まり、止めたまま上限を動かせる（右下で止めて、左右の上限 → ${lim}。前後の画面: ui_11・ui_11b）`);
+   const backOk = await press(q1('#dirback'), 400);
+   say(backOk && await ev(`${q1('#modes button[data-mode="mouse"]')}.classList.contains('on') && !document.body.classList.contains('mode-manual')`), '「止めるのをやめる」で、前の動かし方（マウス）へ戻る');
+   // 母音の口の大きさ: 母音を選んで、開きを最大にすると、口の形が変わる（前後の画面を ui_12b・ui_12c に書く）
+-  if (await press(byText('#vowelrow button', 'あ'), 2000)) {
++  if (await press(byText('#vowelrow button', ui.vowel), 2000)) {
+     await shot('12b_vowel_a');
+-    const set = await dragSlider(labelOf('#vowels', '/開き/'), 1);
++    const set = await dragSlider(labelOf('#vowels', ui.open), 1);
+     await sleep(1500); await shot('12c_vowel_a_open_max');
+     say(!!set, `「母音の口の大きさ」で「あ」を押すと、その形のスライダーが出て、開きを動かせる（${set}。前後の画面: ui_12b・ui_12c）`);
+-    await press(byText('#vowels button', '「あ」を初期値に戻す'), 200);
+-    await press(byText('#vowelrow button', 'あ'), 200);
++    await press(byText('#vowels button', ui.resetA), 200);
++    await press(byText('#vowelrow button', ui.vowel), 200);
+   } else say(await ev(`!${q1('#vowels')}.getClientRects().length`), '母音の口の大きさ（このモデルには、無い）');
+   say(await ev(`!!${q1('#lipwiz')} && document.querySelectorAll('#p_lip label.sl').length === 3`), '「マイクの口パク」に、スライダー 3 本と「声を覚えさせる」がある');
+   // 全部もとに戻す
+-  const limBefore = await ev(`${labelOf('#p_limits', '/左右の上限/')}.querySelector('input').value`);
++  const limBefore = await ev(`${labelOf('#p_limits', ui.yaw)}.querySelector('input').value`);
+   await press(q1('#prefreset'), 300);
+-  const limAfter = await ev(`${labelOf('#p_limits', '/左右の上限/')}.querySelector('input').value`);
++  const limAfter = await ev(`${labelOf('#p_limits', ui.yaw)}.querySelector('input').value`);
+   say(limBefore !== limAfter, `「好みを全部もとに戻す」で、動かした上限が初期値に戻る（左右の上限 ${limBefore} → ${limAfter}）`);
+   const nprefs = await ev(`[...document.querySelectorAll('#prefs input[type=range]')].filter((i) => i.getClientRects().length).length`);
+ 
+@@ -279,7 +302,7 @@
+   { // 実験 38: 「瞳の立体感」の つまみ 2 本が 出ていて、値が モデルの 初期値（tune.iris3dIn・iris3dHl。書いていなければ 0）。絵（瞳3D地・瞳3D光）の 無い モデルでは 効かない
+     const mj = JSON.parse(await readFile(path.join(ROOT, 'models', model, 'model.json'), 'utf8'));
+     const want = [mj.tune?.iris3dIn ?? 0, mj.tune?.iris3dHl ?? 0], has3d = (mj.layers || []).some((L) => L.name.startsWith('瞳3D'));
+-    const got = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('#author label.sl')].filter((l) => l.getClientRects().length && /^\\s*瞳の立体感/.test(l.firstElementChild ? l.firstElementChild.textContent : '')).map((l) => +l.querySelector('input[type=range]').value))`) || '[]');
++    const got = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('#author label.sl')].filter((l) => l.getClientRects().length && ${ui.iris}.test(l.firstElementChild ? l.firstElementChild.textContent : '')).map((l) => +l.querySelector('input[type=range]').value))`) || '[]');
+     say(got.length === 2 && got.every((v, i) => Math.abs(v - want[i]) < 1e-6), `「瞳の立体感」の つまみ 2 本が 出ていて、値が モデルの 初期値（${got.join('・') || '無い'}。初期値 ${want.join('・')}${has3d ? '' : '。このモデルには 絵が 無いので 効かない'}）`);
+   }
+   { // 演技の顔（表情のボタンには 出していない。大泣き・仰天）を、「表情を作る・直す」で 選べて、その顔の値を 書き出せる
+@@ -301,7 +324,7 @@
+   const pdef = await ev(`fetch('models/${model}/model.json').then((r) => r.json()).then((m) => [(m.params || {}).mouthForm ?? 0, (m.params || {}).mouthWidth ?? 1])`);
+   await press(q1('#modes button[data-mode="demo"]'), 2600);
+   await openSec('export');
+-  await ev(`${byText('.sec[data-sec="export"] button', '今の調整値を書き出す')}?.click()`); await sleep(300);
++  await ev(`${byText('.sec[data-sec="export"] button', ui.export)}?.click()`); await sleep(300);
+   let exp = null; try { exp = JSON.parse(await ev(`${q1('.sec[data-sec="export"] textarea')}?.value || 'null'`)); } catch (e) { /* 下で NG になる */ }
+   await press(q1('#modes button[data-mode="mouse"]'), 500);
+   say(!!exp && !!exp.tune && exp.params?.mouthForm === pdef[0] && exp.params?.mouthWidth === pdef[1], `「今の調整値を書き出す」は、「おまかせ」の最中に押しても、口の形・口の幅が初期値のまま（${exp ? JSON.stringify(exp.params) : '書き出しが読めない'}。初期値 ${pdef.join('・')}）`);
+@@ -309,7 +332,7 @@
+     say(!!exp && need.every((k) => typeof exp.params?.[k] === 'number') && skip.every((k) => !(k in (exp.params || {}))) && typeof exp.view?.zoom === 'number', '「今の調整値を書き出す」に、目・視線・眉・瞳・ほほの値と、映す範囲が入る（顔の向き・口の開きは 入らない）'); }
+ 
+   // ================= OBS 用の URL =================
+-  await press(byText('#presets button', 'おちついた'));   // 値を変えてから作る（URL に入るか）
++  await press(byText('#presets button', ui.calm));   // 値を変えてから作る（URL に入るか）
+   await press(q1('#obsurl'), 400);
+   const obs = await ev(`${q1('#obsbox')}?.value || ''`);
+   let obsSet = null; try { obsSet = JSON.parse(new URL(obs).searchParams.get('set') || 'null'); } catch (e) { /* 下で NG になる */ }
+@@ -320,18 +343,18 @@
+   say(logs.length === 0, 'コンソールの警告・エラー、読み込みの失敗が無い' + (logs.length ? ': ' + logs.slice(0, 5).join(' / ') : ''));
+ 
+   // ================= Web カメラ（偽のカメラ）。同梱の MediaPipe が、起動の記録をコンソールへ出すので、コンソールの確認のあとで行う
+-  const camWait = async () => { let st = ''; for (let i = 0; i < 80; i++) { await sleep(500); st = await ev('document.querySelector("#status")?.textContent || ""').catch(() => ''); if (/追従中|できませんでした/.test(st)) break; } return st; };
++  const camWait = async () => { let st = ''; for (let i = 0; i < 80; i++) { await sleep(500); st = await ev('document.querySelector("#status")?.textContent || ""').catch(() => ''); if (ui.tracking.test(st) || ui.failed.test(st)) break; } return st; };
+   const camMode = () => ev(`document.querySelector('#modes button.on')?.dataset.mode || ''`);
+   const nErr = errors.length;
+   await ev('document.querySelector("#ui").scrollTop = 0');
+   await press(q1('#modes button[data-mode="camera"]'));
+   let st = await camWait();
+-  say(/追従中/.test(st) && await camMode() === 'camera' && await ev(`!!${q1('#mirror')}.getClientRects().length`), `「カメラ」を押すと、追従が始まり、鏡写しの切り替えが出る（テスト用の偽のカメラ。表示「${st}」・選ばれている動かし方 ${await camMode()}）`);
++  say(ui.tracking.test(st) && await camMode() === 'camera' && await ev(`!!${q1('#mirror')}.getClientRects().length`), `「カメラ」を押すと、追従が始まり、鏡写しの切り替えが出る（テスト用の偽のカメラ。表示「${st}」・選ばれている動かし方 ${await camMode()}）`);
+   await sleep(1200); await shot('16_camera');
+   // URL の mode=camera でも同じか（前は、表示だけ「追従中」になり、動かし方はマウスへ戻っていた）
+   await cdp('Page.navigate', { url: pageUrl('mode=camera') });
+   st = await camWait();
+-  say(/追従中/.test(st) && await camMode() === 'camera', `URL の mode=camera でも、追従が始まる（表示「${st}」・選ばれている動かし方 ${await camMode()}）`);
++  say(ui.tracking.test(st) && await camMode() === 'camera', `URL の mode=camera でも、追従が始まる（表示「${st}」・選ばれている動かし方 ${await camMode()}）`);
+   say(errors.length === nErr, 'Web カメラで、スクリプトのエラーが出ていない' + (errors.length > nErr ? ': ' + errors.slice(nErr, nErr + 3).join(' / ') : ''));
+   // ================= OBS 用の URL を開く: パネルも「出す」ボタンも出ず、好みの値が渡っている
+   if (obs) {
+diff --git a/partsgen/tools/build2.py b/partsgen/tools/build2.py
+--- a/partsgen/tools/build2.py
++++ b/partsgen/tools/build2.py
+@@ -1,7 +1,8 @@
+ # 生成した差分の絵（前髪・後ろ髪・ツインテール・開いた口）と、切り出し済みの顔・体のパーツから、
+ # エンジン（js/avatar.js）が読めるモデル（parts/Lxxx.png と model.json）を書き出す
+ #   python build2.py <nohair3x> <03_front_hair_3x> <04_back_hair_3x> <05_twintails_3x> <06_mouth_open_3x> <切り出し済み parts> <出力モデルフォルダ>
+-import sys, os, json, numpy as np, cv2
++import sys, os, json, tempfile, numpy as np, cv2
++from functools import partial
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ from common import *
+ 
+@@ -12,16 +13,27 @@
+ # 描かせた絵は、不透明な所の不透明度が 254 のことがある（255 でない）。そのまま重ねると、どのレイヤーも 0.4% 透けて、
+ # 顔の下の首の形が、顔を透かしてうっすら見える。char.json の alpha_full（例 250）以上を、完全な不透明として扱う（既定は何もしない）
+ ALPHA_FULL = CHAR.get("alpha_full")
++COMPACT = CHAR.get("compact_export", False)
++
++
++def backing(a):
++    """3 倍の絵をファイルに置く。浮動小数点のまま、計算も座標も変えない。"""
++    if not COMPACT:
++        return a
++    with tempfile.TemporaryFile(dir=out) as f:
++        data = np.memmap(f, mode="w+", shape=a.shape, dtype=a.dtype)
++        data[:] = a
++    return data.view(np.ndarray)
+ 
+ 
+ def load(p):
+     im = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+     if im.shape[2] == 3:
+-        return im.astype(np.float32), np.ones(im.shape[:2], np.float32)
++        return backing(im.astype(np.float32)), backing(np.ones(im.shape[:2], np.float32))
+     a = im[..., 3].astype(np.float32) / 255
+     if ALPHA_FULL:
+         a[im[..., 3] >= ALPHA_FULL] = 1.0
+-    return im[..., :3].astype(np.float32), a
++    return backing(im[..., :3].astype(np.float32)), backing(a)
+ 
+ 
+ def imread_rgba(p):
+@@ -82,7 +94,7 @@
+ # 髪なしの絵から色で切り抜いた目のパーツは、上まつげの下端がギザつき、瞳のふちが角ばり、まつげに隠れた側の瞳は作り物の模様になる。
+ # 片目を大きく描かせた絵（瞳なしの目の枠／瞳だけ）を、切り抜きで分かった左右の目の位置と大きさへ合わせて置く。
+ # 切り抜いたパーツは、位置と大きさを知るためだけに使う。
+-def _place(pm, nw, nh, px0, py0):
++def _place(pm, nw, nh, px0, py0, *, transient=False):
+     """乗算済み BGRA（float）を nw×nh に縮めて、全体のキャンバスの (px0, py0) に置く。色と不透明度を返す"""
+     pm = cv2.resize(pm, (max(1, nw), max(1, nh)), interpolation=cv2.INTER_AREA)
+     full = np.zeros((Hh, Ww, 4), np.float32)
+@@ -90,7 +102,18 @@
+     x1, y1 = min(Ww, px0 + nw), min(Hh, py0 + nh)
+     full[y0:y1, x0:x1] = pm[y0 - py0:y1 - py0, x0 - px0:x1 - px0]
+     fa = full[..., 3] / 255
+-    return np.where(fa[..., None] > 1e-3, full[..., :3] / np.maximum(fa[..., None], 1e-3), 0), fa
++    rgb = np.where(fa[..., None] > 1e-3, full[..., :3] / np.maximum(fa[..., None], 1e-3), 0)
++    if COMPACT and not transient:
++        return backing(rgb), backing(fa)
++    return rgb, fa
++
++
++def key_part(pm, w, h, x, y):
++    # 左右の目と口のキー 47 枚を、全部 3072×4608 で持つと約 10 GiB。
++    # 絵は小さいまま持ち、書き出すときに 1 枚ずつ元の手順で配置する。
++    if COMPACT:
++        return partial(_place, pm, w, h, x, y, transient=True)
++    return _place(pm, w, h, x, y)
+ 
+ 
+ def _premult(rgb, a):
+@@ -301,8 +324,8 @@
+             v_[..., :3] = np.clip(c_ * (1 - wr_) + tc_ * wr_, 0, 255).astype(v_.dtype)
+             print("key_eye_crease_tint: 二重の線の赤い所（%d 画素）を、RGB %s に" % (int(((wr_[..., 0] > 0.5) & (v_[..., 3] > 127)).sum()), [int(t_) for t_ in CHAR["key_eye_crease_tint"]]))
+         pm_ = _premult(v_[..., :3].astype(np.float32), v_[..., 3].astype(np.float32) / 255)
+-        KEY_EYE_IMG[nm_] = {"L": _place(pm_, kwS_, khS_, kxL_, kyL_ + KDY_),
+-                            "R": _place(pm_[:, ::-1], kwS_, khS_, kxR_, kyL_ + dyR_ + KDY_)}
++        KEY_EYE_IMG[nm_] = {"L": key_part(pm_, kwS_, khS_, kxL_, kyL_ + KDY_),
++                            "R": key_part(pm_[:, ::-1], kwS_, khS_, kxR_, kyL_ + dyR_ + KDY_)}
+     print("key eye: box %s, keys %s, R at x %d dy %+d" % (kb_, " ".join(KEY_EYE["keys"]), x0R_, dyR_))
+ if KEY_DIR and os.path.isfile(os.path.join(KEY_DIR, "mouth.json")):
+     KEY_MOUTH = json.load(open(os.path.join(KEY_DIR, "mouth.json")))
+@@ -323,7 +346,7 @@
+         v_ = imread_rgba(os.path.join(KEY_DIR, "mouth_%s.png" % nm_))
+         pm_ = _premult(v_[..., :3].astype(np.float32), v_[..., 3].astype(np.float32) / 255)
+         kx0_, kbw_ = key_mouth_box(nm_)
+-        KEY_MOUTH_IMG[nm_] = _place(pm_, kbw_, mb2_[3] - mb2_[1], kx0_, mb2_[1])
++        KEY_MOUTH_IMG[nm_] = key_part(pm_, kbw_, mb2_[3] - mb2_[1], kx0_, mb2_[1])
+     print("key mouth: box %s, keys %s" % (mb2_, " ".join(KEY_MOUTH["keys"])))
+ 
+ # ---------- 目の線のレイヤーから「肌色で上書きしているだけ」の画素を外す（閉じ目・笑い目で肌色の三角になって見えるため）
+@@ -1061,6 +1084,8 @@
+     ex_, ey_ = eye_c(nm)
+     ccx, ccy = ex_, ey_ + 0.135 * Hf
+     blush = np.maximum(blush, np.exp(-(((xx - ccx) / (0.105 * Hf)) ** 2 + ((yy - ccy) / (0.045 * Hf)) ** 2)))
++    if not EM_.get("blush_lines", True):  # 目の下の印に斜線があるときは、赤みだけを重ねる
++        continue
+     for k_ in range(-2, 3):                          # 斜めの短い線
+         x0_ = ccx + k_ * 0.028 * Hf
+         cv2.line(lines, (int(x0_ + 0.012 * Hf), int(ccy - 0.022 * Hf)), (int(x0_ - 0.012 * Hf), int(ccy + 0.022 * Hf)), 255, max(2, int(0.0045 * Hf)), cv2.LINE_AA)
+@@ -1074,7 +1099,7 @@
+     t_ = (yy - head_top) / float(Hf)
+     g_ = np.clip((y_end - t_) / (y_end - y_full), 0, 1)
+     g_ = g_ * g_ * (3 - 2 * g_)
+-    c_ = np.empty((Hh, Ww, 3), np.float32); c_[:] = bgr
++    c_ = np.broadcast_to(np.asarray(bgr, np.float32), (Hh, Ww, 3))
+     spec.append((name, "表情差分", (c_, (g_ * headm).astype(np.float32)), True, {"opacity": opacity, "blend": "multiply"}))
+ sh_ = CHAR.get("shade", {})
+ shade_layer("青ざめ", sh_.get("pale", (170, 110, 90)))            # BGR。青みのある影
+@@ -1139,7 +1164,8 @@
+ for env_, nm_ in (("IRIS_HEART", "ハート"), ("IRIS_STAR", "しいたけ"), ("IRIS_SWIRL", "ぐるぐる"), ("IRIS_DARK", "闇"), ("IRIS_URU", "うるうる"), ("IRIS_ANGRY", "怒り瞳")):   # 怒り瞳: 実験 28（激怒。縦に 細い 瞳孔。ref/gekido_iris.py が 描く。作者が 4 通りから 選んだ）
+     if os.environ.get(env_):
+         for tom, mine in (("R", "L"), ("L", "R")):
+-            spec.append((nm_ + tom, "表情差分", iris_variant(os.environ[env_], "21_iris_" + mine), True))
++            variant_ = partial(iris_variant, os.environ[env_], "21_iris_" + mine)
++            spec.append((nm_ + tom, "表情差分", variant_ if COMPACT else variant_(), True))
+ 
+ # ---------- 揺れ物など、追加で描かせて置いた絵（char.json の extras.layers。絵は pipeline.py place が <名前>_placed.png にしたもの）
+ #   {"name": レイヤー名, "job": 番号, "replace": 置き換えるレイヤー名, "path": パス（省略で、置き換えるレイヤーと同じ）}
+@@ -1459,6 +1485,15 @@
+     spec.insert(j_ if mv_.get("under") else j_ + 1, it_)
+     print("layer_order: %s を、%s のすぐ%sへ移しました" % (mv_["name"], tgt_, "下" if mv_.get("under") else "上"))
+ 
++
++def match_tone(patch, colors):
++    """同じ場所で測った地の色を基準画像に寄せる。輪郭と透明度はそのまま。"""
++    src, dst = np.asarray(colors, np.float32)[:, ::-1]  # 設定は RGB、絵は BGR
++    distance = np.abs(patch - src).max(-1)
++    weight = np.clip((56 - distance) / 44, 0, 1)
++    patch[:] = np.clip(patch + weight[..., None] * (dst - src), 0, 255)
++
++
+ layers, alpha_of = [], {}
+ PIN_PIECES = {}                          # ピンごとに分けた髪飾りの、付いている点（モデルの座標。pin_split）
+ comp = np.zeros((OH + PADY, OW, 3), np.float32)
+@@ -1495,7 +1530,7 @@
+         layers.append(dict(id=i, name=name, path=path, src=fn, x=1498, y=1000, w=4, h=4, opacity=OP, blend=BL, clip=False, hidden=hidden))
+         alpha_of[name] = (np.zeros((4, 4), np.float32), 1498, 1000)
+         continue
+-    rgb, a = place(*src)
++    rgb, a = place(*(src() if isinstance(src, partial) else src))
+     if name == "髪飾り" and CHAR.get("pin_split"):
+         # 髪飾りを、ピンごとの層に分ける（char.json の pin_split: true。書かなければ前と同じ 1 枚）。エンジンが、1 本ずつ、
+         # 留めている房に付いた固い板として動かす（model.json の rigidPins）。1 枚のままだと、左右のピンが 1 つの基準点で動き、髪とずれた
+@@ -1530,10 +1565,16 @@
+         continue
+     x0, y0 = max(0, xs_.min() - 2), max(0, ys_.min() - 2)
+     x1, y1 = min(OW, xs_.max() + 3), min(YMAX + PADY, ys_.max() + 3)
++    tone_ = (CHAR.get("tone_match") or {}).get(name)
++    if tone_:
++        match_tone(rgb[y0:y1, x0:x1], tone_)
++        print("tone_match: %s RGB %s" % (name, tone_))
+     cv2.imwrite(os.path.join(out, "parts", fn), rgba(rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]))
+     layers.append(dict(id=i, name=name, path=path, src=fn, x=int(x0), y=int(y0) - PADY, w=int(x1 - x0), h=int(y1 - y0),
+                        opacity=OP, blend=BL, clip=False, hidden=hidden))
+-    alpha_of[name] = (a[y0:y1, x0:x1], int(x0), int(y0) - PADY)
++    # スライスのまま保管すると、元の全画面分も残る。
++    crop_a = a[y0:y1, x0:x1]
++    alpha_of[name] = (crop_a.copy() if COMPACT else crop_a, int(x0), int(y0) - PADY)
+     if not hidden and BL == "normal":
+         aa = a * OP
+         if name.startswith("瞳ベース"):
+@@ -1818,7 +1859,7 @@
+ # castShadow: 落ち影（あごの下の影・髪の影を、エンジンが、手前の物の形から毎フレーム描く。js/avatar.js の「落ち影」。書かなければ、無し）
+ # bodyTwist: 体のひねりの、奥行きの形（js/avatar.js の BTW。書かなければ、エンジンの既定の値）
+ # headDrop: 頭（顔・髪・耳・髪飾り）の全体を、体に対して下げる量（モデルの画素。書かなければ 0。えりの無い服で、首が長く見えるときなど）
+-for k_ in ("browAmp", "browTint", "lashOver", "lidShadow", "expr", "pinAttach", "mouthKeySharp", "keyMouthShapes", "keyMouthAdjust", "faceExprs", "noseAxis", "hairWrap", "diffAttach", "eyeLineClip", "hatDome", "castShadow", "bodyTwist", "headDrop", "hairColor", "twin", "hands", "clips", "acts", "pitchChinFlat", "browUnder", "keyEyeUnderPin", "keyEyeWhiteFade"):
++for k_ in ("browAmp", "browTint", "lashOver", "lidShadow", "expr", "pinAttach", "mouthKeySharp", "keyMouthShapes", "keyMouthAdjust", "faceExprs", "noseAxis", "hairWrap", "diffAttach", "eyeLineClip", "hatDome", "castShadow", "bodyTwist", "headDrop", "hairColor", "twin", "hands", "clips", "acts", "pitchChinFlat", "browUnder", "keyEyeUnderPin", "keyEyeWhiteFade", "keyEyeBlink"):
+     if CHAR.get(k_) is not None:
+         MODEL[k_] = CHAR[k_]                        # 眉の動きの大きさ、キャラごとの表情の足し・上書き。pinAttach: 髪飾りの動き（"skin" = 頭の面に沿う）
+ if EYE_MARKS is not None and "目の下の印" in LAYER_NAMES_:
+diff --git a/partsgen/chars/_template/char.json b/partsgen/chars/_template/char.json
+--- a/partsgen/chars/_template/char.json
++++ b/partsgen/chars/_template/char.json
+@@ -1,6 +1,8 @@
+ {
+  "_comment": "新しいキャラの出発点。chars/<キャラ名>/ へ写して使う。道具（eye.py・build.py・build2.py）は環境変数 CHARCFG でこのファイルを読む（pipeline.py が渡す）",
+  "_todo": [
++  "段階 6・7（必要なときだけ）: 書き出しのメモリが足りないときは compact_export: true。ほほの斜線が二重になるときは eye_marks に blush_lines: false。房が多くて動きが重いときは tune に hairMeshStep: 2 を試し、毛先と留め具の動きも見比べる",
++  "段階 6・7（必要なときだけ）: 顔と服の地の色は tone_match に [書き出した絵の RGB, 基準画像の RGB] をレイヤー名ごとに。まばたきでまつげの先が二重に見えたら keyEyeBlink（目尻の縦、目頭の縦、目頭の横の差。モデルの画素）",
+   "段階 1（PY fidelity の前）: src_face_box（src.png の中の、頭の範囲）と base_face_box（00_base.png = 1024×1536 の中の、頭の範囲）を足す。どちらも [x0, y0, x1, y1] で、髪・髪飾り・アホ毛まで入れ、縦横の比をそろえる（grid.py の目盛りで読む）。書かないと、00_base は、下の build.seed_head・hair.head_r（kurage02 の値）で切り出されて、頭が切れる",
+   "段階 0: talkDemo（「口パクデモ」のせりふ。キャラの名前を名乗るせりふに）。pad_top（頭頂より上へ大きく出る物が無ければ、消してよい）",
+   "段階 1（元の絵の小物が小さいとき・基準画像を直すとき）: job_inputs（{\"00\": {\"src\": \"src\", \"items\": \"items\"}} のように、00 に渡す絵を足す）。小物を拡大して並べた見本は partsgen/tools/refsheet.py、良いと言われた絵の小さな 1 か所だけを直した見本は partsgen/tools/refpatch.py で作る（WORKFLOW.md の段階 1）",
+@@ -423,4 +425,4 @@
+    "under": false
+   }
+  }
+-}
+\ No newline at end of file
++}
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,8 @@
+ 同梱の「クラゲちゃん」と「チワちゃん」のうち、チワちゃんは、キャラクターの絵 1 枚から、このリポジトリの道具と手順で、最後まで通して作ったモデルです。2 体とも、手の身ぶり・演技ができ、ボタン 1 つで、チビの姿に変身します。
+ 
+ **▶ ブラウザで試す: <https://rotejin.github.io/Keshin2D/>**（インストール不要。パネルの上の欄で、モデルを切り替えられます）
++
++このローカル版の操作パネルとリモコンは、簡体字中国語が標準です。日本語で使うには、URL に `lang=ja` を付けてください（例: `index.html?model=chiwa&lang=ja`・`remote.html?lang=ja`）。キー・表情名の指定・合図・保存値・書き出す項目名は共通です。以下は日本語表示で説明します。
+ 
+ ## 必要なもの
+ 
+@@ -157,6 +159,7 @@
+ | 指定 | 例 | 内容 |
+ |---|---|---|
+ | `model` | `model=chiwa` | 開くモデル（`models/` の中のフォルダ名。書かなければ `kurage02`） |
++| `lang` | `lang=ja` | 日本語表示（指定なしは簡体字中国語。リモコンも同じ） |
+ | `hair` | `hair=0` | 髪を出さない（顔の確認用。指定しなければ髪を出す） |
+ | `ui` | `ui=0` | 操作パネルを出さない |
+ | `bg` | `bg=transparent` | 背景（`room`・`dark`・`white`・`green`・`transparent`） |
+@@ -190,6 +193,8 @@
+ - 渡す絵は、自分が使ってよい絵にしてください。
+ 
+ 同梱のチワちゃんを作ったときに、見たこと・決めた値・つまずいた所は、[partsgen/chars/chiwa/NOTES.md](partsgen/chars/chiwa/NOTES.md) に残してあります。
++
++書き出すときにメモリが足りない場合（`compact_export`）や、髪の房が多くて動きが重い場合（`tune.hairMeshStep`）は、[手順書](partsgen/WORKFLOW.md) の「キャラごとに置き直す値」を見てください。
+ 
+ ## ドキュメント
+ 
+@@ -212,6 +217,7 @@
+ | 場所 | 内容 |
+ |---|---|
+ | `index.html`、`js/avatar.js` | ビューアとエンジン |
++| `js/locale.js` | ビューアとリモコンの簡体字中国語表示と言語の切り替え |
+ | `js/keyshape.js` | 目と口を、描いた絵（キーの形）の変形で動かす |
+ | `js/lipsync.js`・`js/liplook.js` | マイクの口パク（音の大きさと母音・口の形の選び方） |
+ | `js/hands.js`、`hands/<名前>/` | 手の身ぶりと、その絵（同梱は `kurage02` と `chiwa` の物） |
+@@ -250,6 +256,8 @@
+ 
+ 「カメラ」を押すと、ブラウザが、カメラを使う許可を求めます。許可しなかったときは、アドレスバーの左のアイコンから、カメラを許可し直してください。パネルの「動かし方」の下に「カメラを開始できませんでした」と出たときは、ほかのアプリがカメラを使っていないかも確かめてください。
+ 
++カメラの映像が途切れると、マウスで動かす状態に戻ります。接続を確かめて、もう一度「カメラ」を押してください。
++
+ ### マイクで口が動かない
+ 
+ 「マイクで口パク」を入れると、ブラウザが、マイクを使う許可を求めます。喋っても、右の棒（音の大きさ）が少ししか伸びず、口の開きが小さいときは、すぐ下の「マイクの感度」を上げます（喋ったときに、棒がいっぱいまで伸びるくらいが目安）。棒はよく動いているのに、口の動きが小さいときは、「好みに合わせる」→「マイクの口パク」で、大きさを上げます。口の形が声と合わないときは、同じ所の「声を覚えさせる」を使います。
+diff --git a/README.en.md b/README.en.md
+--- a/README.en.md
++++ b/README.en.md
+@@ -25,7 +25,7 @@
+ 
+ **▶ Try it in the browser: <https://rotejin.github.io/Keshin2D/>** (no install; switch models with the selector at the top of the panel)
+ 
+-The control panel and the character-building documents are in Japanese. This page explains what the controls do.
++This local build defaults to Simplified Chinese for the control panel and remote. Add `lang=ja` for the Japanese labels shown below, e.g. `index.html?model=chiwa&lang=ja` or `remote.html?lang=ja`. Shortcuts, expression IDs, cues, saved values and exported field names are unchanged. The upstream demo, screenshots and model-building guides use Japanese.
+ 
+ ## What you need
+ 
+@@ -158,6 +158,7 @@
+ | Parameter | Example | Meaning |
+ |---|---|---|
+ | `model` | `model=chiwa` | The model to open (a folder name under `models/`; `kurage02` if omitted) |
++| `lang` | `lang=ja` | Use Japanese instead of the default Simplified Chinese in the viewer or remote |
+ | `hair` | `hair=0` | Hide the hair (for checking the face; shown by default) |
+ | `ui` | `ui=0` | Hide the control panel |
+ | `bg` | `bg=transparent` | Background (`room`, `dark`, `white`, `green`, `transparent`) |
+@@ -192,6 +193,8 @@
+ - Use a picture you are allowed to use.
+ 
+ The notes from building chiwa (what was observed, the values chosen and what went wrong) are in [partsgen/chars/chiwa/NOTES.md](partsgen/chars/chiwa/NOTES.md).
++
++If you run out of memory during export (`compact_export`) or a model with many hair clumps runs slowly (`tune.hairMeshStep`), see the per-character settings in the [workflow](partsgen/WORKFLOW.md).
+ 
+ ## Documentation
+ 
+@@ -216,6 +219,7 @@
+ | Path | Contents |
+ |---|---|
+ | `index.html`, `js/avatar.js` | The viewer and the engine |
++| `js/locale.js` | Simplified Chinese labels and language selection for the viewer and remote |
+ | `js/keyshape.js` | Drives the eyes and the mouth by deforming drawn key shapes |
+ | `js/lipsync.js`, `js/liplook.js` | Microphone lip sync (volume and vowels, and how the mouth shape is picked) |
+ | `js/hands.js`, `hands/<name>/` | Hand gestures and their artwork (bundled for `kurage02` and `chiwa`) |
+@@ -254,6 +258,8 @@
+ 
+ Pressing カメラ makes the browser ask for permission to use the camera. If you declined, allow it again from the icon at the left of the address bar. If the line under 動かし方 says "カメラを開始できませんでした" (could not start the camera), also check that no other app is using the camera.
+ 
++If the webcam stream ends while tracking, the viewer switches back to mouse control. Reconnect the camera and press カメラ again.
++
+ ### The mouth does not move with the microphone
+ 
+ Turning on マイクで口パク makes the browser ask for permission to use the microphone. If the volume bar barely moves when you talk and the mouth opens too little, raise マイクの感度 (mic sensitivity) just below it (aim for the bar reaching the end when you talk). If the bar moves well but the mouth barely does, raise the size under 好みに合わせる → マイクの口パク. If the shapes do not match your voice, use 声を覚えさせる in the same place.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,7 +25,7 @@
+ 
+ **▶ 在浏览器里试用：<https://rotejin.github.io/Keshin2D/>**（无需安装。可以在面板顶部的下拉框里切换模型）
+ 
+-操作面板和制作角色的文档都是日文。本页会说明各个控件的作用，并保留按钮上的日文原文，方便对照。本页译自日文版 [README.md](README.md)，内容如有出入，以日文版为准。
++**本地版的主面板和遥控器默认使用简体中文。** 在网址中加入 `lang=ja` 可切换到日语，如 `index.html?model=chiwa&lang=ja` 或 `remote.html?lang=ja`。快捷键、表情标识、遥控指令和导出字段保持原样，旧链接和保存的设置仍可用。上方在线演示、下方原版截图与制作文档使用日语。
+ 
+ ## 需要什么
+ 
+@@ -63,7 +63,7 @@
+ 
+ - **三种操控方式**：鼠标（看向光标）、摄像头（跟随你脸部的动作）、自动（独角戏）
+ - **26 种表情**，以及麦克风口型同步（嘴形会随你发出的元音变化）
+-- **6 种演出**（超近距离、得意脸、探头、大哭、震惊、暴怒）：按一个按钮或按键，就会做出一整段有看点的动作
++- **6 种演出**（超近距离、得意脸、探头、大哭、目瞪口呆、暴怒）：按一个按钮或按键，就会做出一整段有看点的动作
+ - **13 种手势**（挥手、比耶、手指比心等），以及拿着麦克风唱歌的动作
+ - **变身成 Q 版**（两个附带模型都可以。再按一次变回原样）
+ - **头发和饰品的摆动**（一束束的头发、蝴蝶结、耳环、呆毛等），强度可以按喜好调整。**头发的颜色**也能改
+@@ -97,37 +97,37 @@
+ | 操作（面板上的文字） | 内容 |
+ |---|---|
+ | 模型下拉框（最上面） | 切换模型（附带的模型和自己做的模型） |
+-| 動かし方（操控方式） | マウス = 看向鼠标光标，カメラ = 用摄像头跟随你的脸，おまかせ = 循环播放约 14 秒的独角戏。按下 マウス 时，表情也会恢复为通常 |
+-| マイクで口パク（麦克风口型同步） | 让嘴随你的声音开合，嘴形会随元音（あいうえお）变化。右边显示音量。如果说话时音量条只伸出一点、嘴张得很小，就调高正下方的 マイクの感度（麦克风灵敏度） |
+-| 口パクデモ（口型演示） | 不出声，演示说话时的嘴 |
+-| 表情 | 包括通常在内共 26 种。常用的 8 种（含通常）排在上面，也可以用数字键 1〜8 切换。其余在 ほかの表情（其他表情）里 |
+-| 手 | 13 种手势（分为双手、左手、右手和不用手的动作）和 マイクで歌う（拿麦克风唱歌）。也可以按按钮上写的按键。唱歌期间，可以用空格键打拍子。刚打开时，在读取手部图片的期间，按钮会显示为淡色 |
+-| 演技（演出） | ガチ恋距離（超近距离）、ドヤ（得意脸）、ひょこっ（探头）、大泣き（大哭）、仰天（震惊）、激怒（暴怒）。按按钮，或者按钮上写的按键（L、D、K、N、E、A），就会做出一整段动作 |
+-| 変身（变身） | ちびキャラに変身（按键 O）变成 Q 版，再按一次变回原样。如果在 Q 版读取完成之前按下，按钮会显示「準備中… 40%」（准备中），读取完成后立即变身。Q 版期间只能用演出和表情（没有手势和麦克风） |
+-| 背景 | 亮色、暗色、白色、绿色（绿幕抠像用）、透明 |
+-| 位置与大小 | 在画面上拖动来移动，滚轮缩放，双击复原 |
+-| 隠す（隐藏） | 隐藏操作面板（也可以用 H 键切换）。隐藏后移动鼠标，左上角会出现显示面板的按钮（☰） |
+-
+-**好みに合わせる（按喜好调整）**（点击展开）
+-
+-![按喜好调整](docs/images/viewer_prefs.jpg)
++| 操控方式 | 「鼠标」让角色看向指针，并重置为自然表情。「摄像头」跟随你的脸。「自动演示」循环播放约 14 秒的无声演出 |
++| 麦克风口型同步 | 嘴形随元音变化（啊、伊、乌、诶、哦）。右边显示音量。说话时嘴张得太小，可调高下方的「麦克风灵敏度」 |
++| 口型演示 | 无声演示说话时的嘴形，再点一次停止 |
++| 表情 | 附带模型有 26 种表情。按 1～8 切换最上方的常用表情，点「更多表情」展开其余选项。带独立口型预设的模型可在「更多表情与口型」中选口型 |
++| 手势 | 13 种手势分为双手、左手、右手和不用手。可点击按钮或按上面标出的键。选「拿麦克风演唱」时，可用空格键打拍子。手部图片加载时按钮变淡 |
++| 演出 | 超近距离、得意脸、探头、大哭、目瞪口呆、暴怒。点按钮或按对应键（L、D、K、N、E、A）会做出一整段动作 |
++| 变身 | 点「变身 Q 版」或按 O，再按一次变回原样。加载时可看到进度，加载完成后立即变身。Q 版保留演出和表情，暂停手势和麦克风 |
++| 背景与位置 | 浅色渐变、深色、白色、绿幕、透明 |
++| 恢复取景 | 拖动画面来移动，滚轮缩放，点「恢复取景」或双击画面还原 |
++| 隐藏 | 隐藏操作面板（快捷键 H）。隐藏后移动鼠标，左上角会出现显示面板的按钮（☰） |
++
++**偏好设置**（点击展开）
++
++![偏好设置（日语界面）](docs/images/viewer_prefs.jpg)
+ 
+ | 项目 | 内容 |
+ |---|---|
+-| 動きの好み（动作偏好） | 头发和饰品的摆动、身体的动作（呼吸和晃动）、瞳孔的弹动，用相对于该角色默认动作的百分比来设定（100% 为默认）。可以用 おちついた・ふつう・元気（沉稳、普通、活泼）一次切换三项。改动数值后，角色会摇一下头给你看效果 |
+-| 飾りごとに決める（按饰品分别设定） | 可以逐个设定该角色身上的饰品（蝴蝶结、链子、耳环等）。数量和名称因角色而异 |
+-| 髪の色（头发颜色） | 用色卡、滑块或自选颜色来改变头发（和眉毛）的颜色。线条的颜色不变。按 もとの色（原来的颜色）恢复 |
+-| 向きの上限（朝向上限） | 按九个方向的按钮，脸会停在该方向的上限位置。在停住的状态下，可以调整左右、上、下、歪头的上限 |
+-| マイクの口パク（麦克风口型） | 口型的大小、忽略小的声音、声音的高低。嘴形和声音对不上时，用 声を覚えさせる（让它记住你的声音），会按「あ」到「お」的顺序引导你 |
+-| 母音の口の大きさ（元音的嘴形大小） | 按下某个元音，嘴会停在那个嘴形，可以设定张开程度、宽度和上下位置 |
+-
+-**キャラを作る人向け（面向角色制作者）**：这里是用来决定角色默认值的详细项目（手动操控、脸部动作和头发摆动的详细数值、各个摆动物的数值、瞳孔的动作、今の調整値を書き出す（导出当前调整值））。平时使用不需要打开。
+-
+-调整过的数值和位置会保存在浏览器里（按模型保存。端口号变了，就是另一份保存）。按 好みを全部もとに戻す（全部恢复默认），可以恢复为该角色的默认值。
++| 动作风格 | 「沉稳」「标准」「活泼」可一起切换头发和饰品摆幅、身体动作与眼珠回弹。100% 为默认幅度；调整后，角色会摇头展示效果 |
++| 单独调整饰品 | 逐个设置蝴蝶结、链条、耳环等部件。数量和名称因角色而异 |
++| 发色 | 用色卡、滑块或取色器改变头发和眉毛的颜色，保留原描边。点「原色」恢复 |
++| 转头范围 | 选择九个方向之一，将脸固定在最大角度，再调整左右转头、抬头、低头和歪头的上限。点「解除固定」恢复 |
++| 麦克风口型同步 | 调节张口幅度、忽略低音量的阈值和音高。嘴形与声音对不上时，点「校准声音」依次读出五个元音 |
++| 元音口型大小 | 点一个元音固定嘴形，再调开合度、宽度和上下位置 |
++
++**创作者工具**：手动控制眉眼、朝向和口型，调节头发、饰品与眼珠动态，编辑表情，或点「导出当前参数」取出可写入 `char.json` 的默认值。
++
++参数和取景按模型保存在浏览器中。更换端口会使用另一份设置。「重置全部偏好」恢复偏好设置中的默认值，并保留语音校准结果。
+ 
+ ### 在 OBS 里使用
+ 
+-按面板最下面的 **OBS 用の URL をコピー**（复制 OBS 用的 URL），就会生成一个带有当前位置、操控方式和调整值的 URL。把它粘贴到 OBS「浏览器」来源的 URL 里（服务器要保持运行）。
++点面板底部的 **复制 OBS 链接**，把包含当前取景、操控方式和调整值的网址粘贴到 OBS「浏览器」源的网址栏。使用时请保持本地服务运行。
+ 调整值只保存在浏览器里，而 OBS 有自己的保存位置，所以要通过这个 URL 传过去。改了调整之后，要重新复制、粘贴一次。
+ 
+ 手写时，最短的形式如下（`model=` 是要用的模型名）。
+@@ -158,11 +158,12 @@
+ | 参数 | 示例 | 内容 |
+ |---|---|---|
+ | `model` | `model=chiwa` | 要打开的模型（`models/` 里的文件夹名。不写则为 `kurage02`） |
++| `lang` | `lang=ja` | 界面语言，默认简体中文。`ja` 使用日语，遥控器同样适用 |
+ | `hair` | `hair=0` | 不显示头发（用于检查脸部。不指定则显示头发） |
+ | `ui` | `ui=0` | 不显示操作面板 |
+ | `bg` | `bg=transparent` | 背景（`room`、`dark`、`white`、`green`、`transparent`） |
+ | `mode` | `mode=demo` | 操控方式（`mouse`、`camera`、`demo` = 自动） |
+-| `exp` | `exp=笑顔` | 表情（用日文的表情名）。指定后，会停在该表情显示 |
++| `exp` | `exp=笑顔` | 表情（使用原始标识，例如「开怀」为 `笑顔`）。指定后会保持该表情 |
+ | `yaw`、`pitch`、`roll` | `yaw=20` | 脸的左右、上下、歪头（度）。指定后，会停在该朝向显示 |
+ | `cx`、`cy`、`zoom` | `zoom=2&cy=800` | 显示的中心和大小（指定后，不使用保存的位置） |
+ | `cue` | `cue=1` | 接收指令（见上面的「用指令操控」） |
+@@ -170,7 +171,7 @@
+ | `twin` | `twin=0` | 不使用变身（不读取 Q 版模型） |
+ | `hands` | `hands=0` | 不使用手（不读取手部的图） |
+ 
+-另外，キャラを作る人向け 里的滑块项目，也可以用名称指定（例如 `yawMax=25`。名称见 `js/avatar.js` 里的 `PARAMS` 和 `TUNE`）。一次传入全部调整值的 `set=`，由「OBS 用の URL をコピー」按钮生成。
++「创作者工具」中的滑块也可以用名称指定（例如 `yawMax=25`，名称见 `js/avatar.js` 中的 `PARAMS` 和 `TUNE`）。一次传入全部调整值的 `set=` 可由「复制 OBS 链接」生成。
+ 
+ ## 制作自己的角色
+ 
+@@ -192,6 +193,8 @@
+ - 交给它的图，请用自己有权使用的图。
+ 
+ 制作附带的 chiwa 时观察到的事、决定的数值和遇到的问题，记录在 [partsgen/chars/chiwa/NOTES.md](partsgen/chars/chiwa/NOTES.md)。
++
++导出时内存不足（`compact_export`），或发束较多导致动作卡顿（`tune.hairMeshStep`），可参考[流程文档](partsgen/WORKFLOW.md)的角色参数表。
+ 
+ ## 文档
+ 
+@@ -216,11 +219,12 @@
+ | 位置 | 内容 |
+ |---|---|
+ | `index.html`、`js/avatar.js` | 查看器和引擎 |
++| `js/locale.js` | 主面板和遥控器的简体中文标签与语言选择 |
+ | `js/keyshape.js` | 用画好的图（关键形状）的变形来驱动眼睛和嘴 |
+ | `js/lipsync.js`、`js/liplook.js` | 麦克风口型同步（音量和元音，以及嘴形的选择方式） |
+ | `js/hands.js`、`hands/<名称>/` | 手势及其图（附带的是 `kurage02` 和 `chiwa` 的） |
+ | `js/twin.js` | 变身成 Q 版 |
+-| `js/toon.js` | 配合表情出现的汗滴、怒气符号等小图（漫画符号）。调高 キャラを作る人向け 里的 カートゥーン度（卡通度）时才会出现（默认值为 0，即不出现） |
++| `js/toon.js` | 配合表情出现的汗滴、怒气符号等漫画符号。调高「创作者工具」里的「卡通夸张」时出现（默认值为 0） |
+ | `js/clip.js` | 在演出里插入视频的机制（只对放了 `clips/<名称>/clips.json` 的模型有效。附带的模型没有使用） |
+ | `remote.html` | 发送指令用的遥控页面 |
+ | `models/<名称>/` | 模型（`model.json` 和 `parts/*.png`）。附带的是 `kurage02`、`chiwa`，以及变身用的 Q 版 `chibi_kurage`、`chibi` |
+@@ -243,26 +247,26 @@
+ 
+ 没有安装 Python，或者版本太旧。请从 <https://www.python.org/downloads/> 安装，然后再打开 `start.bat`。
+ 
+-### 什么都不显示，或者一直停在「画像を読み込み中…」
+-
+-「画像を読み込み中…」的意思是「正在读取图像」。
+-
+-- 第一次打开时，需要读取图片（附带的模型每个约 11 MB）。如果「画像を読み込み中… 57 / 123」里的数字在增加，说明还在读取中。网速慢的时候，可能要等几十秒。
++### 什么都不显示，或者一直停在「正在加载图层…」
++
++- 第一次打开需要加载图片（附带模型每个约 11 MB）。如果「正在加载图层… 57 / 123」里的数字在增加，说明仍在读取。网速慢时可能要等几十秒。
+ - 请确认是不是直接打开了 `index.html`（地址以 `file:///` 开头，就是直接打开的）。请用 `start.bat`、`start.sh` 或 `python tools/serve.py` 打开。
+ - 关掉黑色的窗口（服务器）就无法显示了。请保持打开。
+-- 如果面板的 動かし方 下面显示「WebGL2 が使えません」（无法使用 WebGL2），说明浏览器不支持。请用 Google Chrome 或 Microsoft Edge 打开。
++- 如果「操控方式」下面显示「当前浏览器无法使用 WebGL 2」，请试用 Google Chrome 或 Microsoft Edge。
+ 
+ ### 摄像头不能用
+ 
+-按下 カメラ 后，浏览器会请求使用摄像头的权限。如果当时没有允许，请从地址栏左侧的图标重新允许摄像头。如果面板的 動かし方 下面显示「カメラを開始できませんでした」（无法启动摄像头），也请确认有没有别的应用正在使用摄像头。
++点「摄像头」后，浏览器会请求摄像头权限。可以从地址栏左侧的图标重新授权。如果「操控方式」下方显示「摄像头启动失败」，请确认有无其他应用占用摄像头。
++
++跟随时摄像头断开，页面会切回鼠标控制。重新连接后，再点一次「摄像头」。
+ 
+ ### 麦克风不能让嘴动起来
+ 
+-打开 マイクで口パク 后，浏览器会请求使用麦克风的权限。如果说话时右边的音量条只伸出一点、嘴张得很小，就调高正下方的 マイクの感度（麦克风灵敏度），以说话时音量条能伸到头为准。如果音量条动得很好，嘴的动作却很小，就在 好みに合わせる → マイクの口パク 里调大口型的大小。嘴形和声音对不上时，用同一处的 声を覚えさせる。
++勾选「麦克风口型同步」后，浏览器会请求麦克风权限。说话时音量条只伸出一点，就调高「麦克风灵敏度」。如果音量条已接近满格、嘴却张得很小，在「偏好设置 → 麦克风口型同步」中调高「张口幅度」。嘴形与声音对不上时，点「校准声音」。
+ 
+ ### 动作变得奇怪，或者想把调整恢复原样
+ 
+-按 好みに合わせる 最下面的 好みを全部もとに戻す，就会恢复为该角色的默认值。位置和大小，双击画面即可复原。
++点「偏好设置」最下面的「重置全部偏好」恢复角色默认偏好。双击画面还原位置和大小。
+ 
+ ### 自己做的模型没有出现在下拉框里
+ 
+diff --git a/partsgen/README.md b/partsgen/README.md
+--- a/partsgen/README.md
++++ b/partsgen/README.md
+@@ -92,6 +92,7 @@
+ 
+ ## できたもの
+ 
++- 書き出しでメモリが足りないときは `compact_export`、髪の房が多くて動きが重いときは `tune.hairMeshStep` を試せます。[手順書](WORKFLOW.md) の「キャラごとに置き直す値」を参照してください。
+ - モデル: `models/<キャラ名>/`（`model.json` と `parts/*.png`）。このフォルダを、ほかの Keshin2D の `models/` に置けば動きます。
+ - 自分で作ったモデル・設定・起動用の bat（`models/<キャラ名>/`・`partsgen/chars/<キャラ名>/`・`start_<キャラ名>.bat`）は、`.gitignore` で git に入らないようにしてあります（このリポジトリを fork して公開しても、うっかり入らないように）。入れるときは `git add -f`。
+ - 起動: `start_<キャラ名>.bat`（Windows）。どの OS でも `python tools/serve.py --model <キャラ名>`。
+diff --git a/partsgen/WORKFLOW.md b/partsgen/WORKFLOW.md
+--- a/partsgen/WORKFLOW.md
++++ b/partsgen/WORKFLOW.md
+@@ -535,6 +535,13 @@
+ 手本（`kurage`・`kurage02`）の値のままでは通らなかった所（`bara`・`tomari02` などで分かった）。色は、決める前に `partsgen/tools/probe.py` で実測する。
+ どの項目も、書かなければ今までの動作のまま（ほかのモデルは変わらない）。
+ 
++- `compact_export: true`（段階 6）: 3 倍の絵で書き出すときに、メモリが足りない場合。大きな絵は作業フォルダの一時ファイルに置き、目・口・瞳の差分は 1 枚ずつ広げる。作業用のドライブに空きを用意する。解像度と書き出しコマンドは同じ。
++- `eye_marks` の `blush_lines: false`（段階 6）: 元の絵にほほの斜線があるとき、赤面の層に足す斜線だけを外す。通常と照れを拡大し、元の印と赤みの両方が残るか確かめる。
++- `tone_match`（段階 6、例: `{"シャツ":[[255,110,6],[254,115,14]]}`）: 服や顔の地の色がずれたとき。レイヤー名ごとに、`probe.py` で同じ場所を測った [書き出した絵の RGB, 基準画像の RGB] を指定する。各色の差の最大が 12 以内なら差のぶんを足し、56 まででなめらかに弱める。輪郭・模様・頬の色も確認する。房のように初めから小さく切り出された絵には使わない。
++- `keyEyeBlink`（段階 7）: 開いた目と閉じた目の、まつげの先が二重に見えるとき。`[目尻の縦の差, 目頭の縦の差, 目頭の横の差]`（モデルの画素）。開いた目の絵から閉じた目の絵に寄せる向きで、縦は上、横は鼻のほうが正。絵を切り替える間だけ、先の位置を合わせ、目尻の下を畳む。開き 0.15〜0.25 の両目と、`seqshoot.py` の 1 → 0 で確かめる。
++- `tune.hairMeshStep`（段階 7）: 房の多いモデルで動きが重い場合。髪・帽子・ピン・前髪影の網の間隔を、例えば `2` で 2 倍にする。顔の網は変えない。1 を超えると、描画しない表情差分の頂点計算も省く（差し替えの目と口を除く）。上げすぎると毛先や留め具が曲がる。左右・斜めと動いている絵を見比べ、同じ画面サイズ・台本でコマの時間を測る。
++  - 書き出さずに試すには URL の `hairMeshStep=1.7`（1〜3）。落ち影が多いモデルでは、影を減らす試験を別にする。例: `chiwa` で顔と首の影を残すときは `&sh_head=0&sh_cup=0&sh_pin=0` を足す。網の間隔を URL で指定したときは、OBS 用 URL にもその間隔と外した影が入る。
++
+ | 項目 | どんなキャラで要るか | 決め方 | 見て分かる症状 |
+ |---|---|---|---|
+ | `iris_hue`（瞳の色相の範囲） | 瞳の色が、手本の `kurage02`（紫〜青緑）と違う | 瞳の明るい所と暗い所の H を測り、少し広めに（琥珀色で `[20, 62]`）。**瞳が橙〜琥珀色で、肌の彩度が高い（S が 0.2 を超える）キャラは、肌の色相（H 20〜25）を範囲に入れない**（道具の瞳の条件は「色相の範囲 + S > 0.2」なので、目のまわりの肌まで、瞳の候補になる。例: 肌 H 22・S 0.25、瞳 H 32〜42 で `[27, 60]`。瞳の上の濃い所が外れても、円は、下半分から当てはまる） | `PY face` が瞳を見つけられずに止まる・瞳の円が小さい |
+diff --git a/partsgen/MASTER_PROMPT.md b/partsgen/MASTER_PROMPT.md
+--- a/partsgen/MASTER_PROMPT.md
++++ b/partsgen/MASTER_PROMPT.md
+@@ -107,6 +107,8 @@
+ - 段階 5 では、32・34 を描かせない（30 31 33 35 36 21 22 23 24 25 26 の 11 枚）。瞳（30）は、共通の指示文のまま、基準画像の瞳の塗りを保つ（元の絵の瞳を見本に足して、模様を強く寄せると、平らな模様になって、顔から浮いた）。
+ - 段階 5c（キーの形）を、とばさない。char.json の extras.jobs の 61〜68 の範囲を、このキャラの値に置き直し（目は _eyec_ref.json と同じ範囲）、8 枚（目 2 種・口 2 種 × 2 案。指示文は、共通の物が自動で使われる）を描かせ、こちらで選んで（理由を書く。選ばなかった案は残す）、keyshape.py を 4 回走らせる。key/ が無いまま PY model を走らせると、何も言わずに、古い作り方のモデルになる。段階 6 のあと、model.json に keyEye・keyMouth があることを確かめる。
+ - 段階 6 で、fidscale.py（基準画像と同じ縮尺）の目の拡大を見て、key_eye_dy・key_eye_rest・iris_scale を決める。首が二重に見えたら neck_clean。
++- 段階 6 でメモリが足りないときは compact_export を true にする。照れたときにほほの斜線が二重になるなら eye_marks.blush_lines を false にする。段階 7 で房の動きが重いときは tune.hairMeshStep を試し、同じ向きの絵と同じ動きのコマの時間を比べる（WORKFLOW.md の「キャラごとに置き直す値」）。
++- 顔や服の色がずれたときは同じ場所を測って tone_match。開き 0.2 でもまつげの先を見て、絵が切り替わる間に先が二重になれば、keyEyeBlink を試す。
+ - 段階 6 の目の拡大は、目頭・目尻も見る（fidscale.py の --box は正方形に）。まつげの帯の先の上・外に、白目が薄い色のかけらとして出ていたら "key_eye_trim": true。二重の線が、基準画像より赤く濃いなら key_eye_crease_tint（基準画像の線の色）。チークを eye_marks で分けたら、重心を基準画像と測って、ずれていれば "shift"。
+ - 髪は、キービジュアルで「描き方」だけを整理する。色・前髪の毛先の形・長さ・外形は 00_base のまま。hair_key.txt と hair_design_*.txt は、このキャラの髪型を見て書く（手本の房の数を、そのまま写さない）。細い毛束の寄せ集めにしない（面を覆う、少数の大きな房）。
+ - 髪のデザインの絵が、細い毛筋を 1 本ずつ輪郭線で囲んだ絵になったとき（つむじから、弧を描いて下りる毛筋が、何十本もある髪型）は、房の目印（多角形）を手で引かない。房の中を通る種の線を hair.<部分>.seeds に書いて、partsgen/tools/hairseeds.py <キャラ名> <部分> --write で作り、hair.<部分> に parts_full: true を書く（種は、根元から毛先まで、毛筋に沿って引く。毛先の近くにだけ置くと、房が、毛筋の途中で横に切れる）。HD parts が出す組の数（= 描かせる絵の枚数）が多いときは、parts_gap を 0.05 まで下げる（WORKFLOW.md の「髪」の章）。
+diff --git a/partsgen/KNOWHOW.md b/partsgen/KNOWHOW.md
+--- a/partsgen/KNOWHOW.md
++++ b/partsgen/KNOWHOW.md
+@@ -170,6 +170,11 @@
+ | 横を向くと、ピアスの飾りが横に伸びる。斜めでは、平行四辺形にゆがむ | 「固い板」は、付いている点のまわりの、耳の面の伸び縮み・ゆがみを、飾りの全体に掛ける。耳は、手前へ来ると、横に広く描かれる | `frame` の `"stand": true`（位置だけを、付いている点からもらう）。1 点から下がっている物は、面に寝ていない |
+ | 目の下の印（ほほの斜線）が、下を向くと目に隠れ、上を向くと口の横まで取り残される | 印は、頭（肌）の絵に入っていて、輪郭と一緒に動く。目は、顔の中で、肌とは別に動く（上下の向きで、上下に滑る） | `char.json` の `eye_marks`（印を、肌の絵から別のレイヤーに分けて、目と一緒に動かす。エンジンの `eyeAttach`）。**肌に描いてある物でも、目のすぐそばの物は、目の仲間として動かす** |
+ | 横を向くと、まつげが髪の上に乗って見える | まつげを、髪の上にも重ねていた（`lashOver` 1） | `lashOver` 0 |
++| 照れるとほほの斜線が上下 2 段になる | 頭の絵の斜線と、赤面の層の斜線が重なる | `eye_marks` に `"blush_lines": false`。赤みだけを重ねる |
++| まばたきの一瞬だけ、目頭が二股に分かれる | 開いた目と閉じた目とで、はねの向きが違う | 開き 0.2 の拡大で先のずれを測り `keyEyeBlink`。途中の絵の切り替えを含めて両目で確かめる |
++| 首から下を描かせ直すと服の地の色がずれる | 指示どおりに描かせても少しずつ濃くなる | 同じ場所の RGB を測り、`tone_match` で基準画像に寄せる |
++| 3 倍の絵で書き出すとメモリを使い切る | 3072×4608 の絵を 4 チャンネルの単精度で持つと 1 枚 216 MiB。目と口のキー 47 枚で約 10 GiB | `compact_export: true`。作業用のドライブに大きな絵を置き、キーを 1 枚ずつ広げる |
++| 髪の房が多いとコマの時間が長い | 房ごとに細かい網の頂点を動かしている | `tune.hairMeshStep` を 2 から試す。毛先と飾りの位置を、横と斜めでも見比べる |
+ | 撮影の道具が終わらない／`%TEMP%` にプロファイルがたまる | セキュリティソフトが、Chrome のプロファイルを消させない。消えるまで繰り返す作りだった | プロファイルを使い回す。待ちに上限 |
+ | 撮影で、PC が重い | ソフトウェア描画の Chrome を 4 つ並べていた | GPU で描く・優先度を下げる・2 つ |
+ | 正面の絵だけ、撮るたびに違う | 向きの指定が無いと、自動の視線・まばたきで動く | 正面にも `yaw=0` |
