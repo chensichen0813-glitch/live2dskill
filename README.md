@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#安装"><b>安装</b></a> · <a href="#第一次使用"><b>上手</b></a> · <a href="#换个角色"><b>换角色</b></a> · <a href="#成品预览"><b>预览</b></a> · <a href="https://rotejin.github.io/Keshin2D/"><b>在线试玩 ↗</b></a>
+  <a href="#成品预览"><b>MiMo 演示</b></a> · <a href="#安装"><b>安装</b></a> · <a href="#第一次使用"><b>上手</b></a> · <a href="#换个角色"><b>换角色</b></a> · <a href="https://rotejin.github.io/Keshin2D/"><b>上游试玩 ↗</b></a>
 </p>
 
 把立绘交给 Codex，做成会转头、眨眼、对口型的 **2D 浏览器头像**。装好后只要一句话：
@@ -15,6 +15,22 @@
 **26 种表情 + 8 种口型** · 中文面板与遥控器 · 九方向截图 · 帧率报告
 
 > **先确认成品格式**：输出为 [Keshin2D](https://github.com/rotejin/Keshin2D) 的 `model.json` 和分层透明 PNG，在浏览器里运行。需要 Live2D Cubism 的 `.cmo3`、`.moc3` 或 VTube Studio 可导入模型时，需另做绑定与导出。
+
+## 成品预览
+
+<p align="center">
+  <a href="docs/mimo-demo.webp"><img src="docs/mimo-demo.webp" width="400" alt="MiMo 兔娘科技版实拍：怀抱白兔，跟随动作转头、眨眼、切换表情和口型"></a>
+  <br>
+  <b>MiMo 兔娘 · 科技版</b>　·　16 秒无声演示
+  <br>
+  <a href="https://github.com/chensichen0813-glitch/live2dskill/raw/refs/heads/main/docs/mimo-demo.mp4"><b>高清 MP4（60 fps）</b></a> · <a href="docs/mimo-expressions.png"><b>34 组表情口型图</b></a>
+  <br>
+  <sub>角色设计与立绘：<a href="https://space.bilibili.com/4168597">@甶丶</a> · 非商业动画改编</sub>
+  <br>
+  <sub><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a> · <a href="#致谢与许可">来源与改动</a></sub>
+</p>
+
+从科技版立绘出发，重绘被遮挡的部分，拆出眉眼、嘴形和发束。转头时，兔耳与双马尾会跟着摆动，发夹也随发束移动。上面是浏览器里的实际演示，高清版保留了完整的 **960 帧**。
 
 ## 安装
 
@@ -93,7 +109,7 @@ Windows 下 `~` 代表用户主目录。还应保留同级 `agents/`、`assets/`
 | 修改已有角色 | `用 $live2dskill 调整 xia 的刘海，向右转时别遮住眼睛。保留旧版，先别重新出图。` |
 | 只做验收 | `用 $live2dskill 验收已有角色 xia，给我 34 组预设、九方向截图和帧率报告。` |
 
-## 成品预览
+## 操作界面与交付文件
 
 <p align="center">
   <img src="docs/viewer-zh.png" width="860" alt="中文面板实拍：小水母示例，左侧是操控、口型、表情和手势按钮">
@@ -101,7 +117,7 @@ Windows 下 `~` 代表用户主目录。还应保留同级 `agents/`、`assets/`
   <sub>实拍：简中补丁运行上游自带的「小水母」示例。角色与原作 © ろてじん · <a href="skills/live2dskill/assets/Keshin2D.LICENSE">MIT</a></sub>
 </p>
 
-上游示例展示的是操控方式。新角色的 **34 组预设**由 26 种表情和 8 种独立口型组成：A / I / U / E / O、微张、圆唇、露齿。手势和 Q 版变身取决于具体模型。封面小向导是独立的 SVG 动画。
+上图用「小水母」展示中文操作面板。MiMo 的 8 个独立口型为 A / I / U / E / O、微张、圆唇、露齿。手势和 Q 版变身取决于具体模型。页首小向导是独立的 SVG 动画。
 
 | 交付内容 | 用途 |
 | --- | --- |
@@ -174,15 +190,32 @@ node "$S\scripts\review.mjs" xia "$env:KESHIN2D_WORK\xia\review-01" 8770
 </details>
 
 <details>
-<summary><b>排查：界面仍是日文、只有 26 个按钮、页面空白</b></summary>
+<summary><b>常见问题</b></summary>
 
-- **界面仍是日文**：检查源码中的 `js/locale.js`，移除网址中的 `lang=ja` 再刷新。直接访问上游在线示例时使用的是原版。
-- **只有 26 个按钮**：上游示例通常只有基础表情。自制角色请检查 `char.json` 的 `expr`、嘴部关键图及[口型清单](skills/live2dskill/assets/presets.json)，修好后重新导出。
-- **页面空白**：通过启动脚本打开本地服务，别直接双击 `index.html`。检查浏览器是否支持 WebGL 2。
-- **检测不到浏览器**：将环境变量 `AVATAR_CHROME` 指向 Chrome 或 Edge 的可执行文件，再运行验收。
+**为什么示例里是 26 个表情，MiMo 却有 34 组？**
+
+上游「小水母」有 26 种基础表情。MiMo 在此基础上增加了 8 个独立口型，共 34 组。MiMo 面板上方常驻 8 个快捷表情，点「更多表情与口型（26）」会展开余下的 18 种表情和 8 个口型。括号里显示的是折叠起来的数量。
+
+自制角色如果展开后仍缺口型，请检查 `char.json` 中的 `expr` 和嘴部关键图，再对照[预设清单](skills/live2dskill/assets/presets.json)重新导出。
+
+**怎么切换到中文？**
+
+「上游试玩」打开的是日文原版。本地制作版默认简体中文。如果仍显示日文，先移除网址中的 `lang=ja` 再刷新，并检查源码里是否已有 `js/locale.js`。
+
+**双击 HTML 后为什么是空白页？**
+
+请双击 `start_xia.bat`（将 `xia` 换成你的角色 ID），保留终端窗口，打开它显示的本机网址。浏览器需支持 WebGL 2。
+
+**自动验收找不到浏览器怎么办？**
+
+将环境变量 `AVATAR_CHROME` 指向已安装的 Chrome 或 Edge 可执行文件，再运行验收。
 
 </details>
 
-## 致谢
+## 致谢与许可
 
-制作管线、查看器和示例来自 ろてじん 的 [Keshin2D](https://github.com/rotejin/Keshin2D/tree/ff2cfd99816e11b31e4f81f14c95241a310e6765)。本项目为 Codex 整理了制作流程，增加了简中界面、独立口型预设、局部渲染优化与自动验收。所含上游代码、补丁及示例图保留 [MIT 许可与版权声明](skills/live2dskill/assets/Keshin2D.LICENSE)。自备角色图按原作者的授权范围使用。
+**MiMo 演示**　角色设计与立绘 © [@甶丶](https://space.bilibili.com/4168597)（Pixiv 72492206）。[原始发布](https://www.bilibili.com/opus/1242097128919007239) · [科技版设定与立绘出处](https://github.com/fuzhu-ai-chan/ai-chan-designs/blob/8ab02ec9823d9da92b5616452c3e84d86f5aa8db/%E8%A7%92%E8%89%B2/mimo/%E8%AE%BE%E5%AE%9A.md) · [作者授权说明](https://github.com/fuzhu-ai-chan/ai-chan-designs/blob/8ab02ec9823d9da92b5616452c3e84d86f5aa8db/%E7%89%88%E6%9D%83%E4%B8%8E%E6%8E%88%E6%9D%83.md)
+
+MiMo 兔娘是同人创作。演示将科技版全身立绘改为正面半身，借助图像生成补全遮挡，拆分部件、绑定眼口与摆动，并录制动画和表情图。网页动图经过缩放与降帧，MP4 保留 1080 × 1080、60 fps。三份 `docs/mimo-*` 演示文件均依 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 分享：请保留署名，仅作非商业使用，改编后以相同许可共享。品牌和标识权利归各自权利人。
+
+**Keshin2D**　制作管线、查看器和「小水母」示例来自 ろてじん 的 [Keshin2D](https://github.com/rotejin/Keshin2D/tree/ff2cfd99816e11b31e4f81f14c95241a310e6765)。所含上游代码、补丁及小水母示例图保留 [MIT 许可与版权声明](skills/live2dskill/assets/Keshin2D.LICENSE)。自备角色图按原作者的授权范围使用。
