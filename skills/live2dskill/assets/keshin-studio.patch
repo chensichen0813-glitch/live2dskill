@@ -1,0 +1,871 @@
+diff --git a/index.html b/index.html
+--- a/index.html
++++ b/index.html
+@@ -31,8 +31,11 @@
+   .brand { font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+   .brand small { font-weight: 400; color: var(--dim); margin-left: 6px; font-size: 11px; }
+   /* モデルを選ぶ欄（models/index.json に 2 体以上あるときだけ、名前の表示の代わりに出る） */
+-  #modelsel { flex: 1; min-width: 0; margin: 0 8px; padding: 3px 6px; font-size: 12px; }
+-  #modelsel option { background: #2a2c37; color: var(--text); }
++  #modelsel { flex: 1; min-width: 56px; margin: 0 6px; padding: 3px 5px; font-size: 12px; }
++  #language { width: 76px; padding: 4px 3px; font: 12px system-ui, sans-serif; margin-right: 4px; }
++  .brand small:not([hidden]) { display: inline-block; max-width: 74px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
++  #hide { white-space: nowrap; }
++  #language option, #modelsel option { background: #2a2c37; color: var(--text); }
+   #ui h2 { font-size: 11px; margin: 14px 0 6px; color: var(--dim); font-weight: 600; letter-spacing: .06em; }
+   #ui h2:first-of-type { margin-top: 0; }
+   #ui h3 { font-size: 12px; margin: 14px 0 6px; color: #cfd3e0; font-weight: 600; padding-top: 10px; border-top: 1px solid var(--line); }
+@@ -118,17 +121,17 @@
+   body.noui #ui, body.noui #cam { display: none !important; }
+   body.noui.peek:not(.pure) #showui { display: block; }
+
+-  html:lang(zh-CN) body { font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+-  html:lang(zh-CN) #ui h2 { font-size: 12px; letter-spacing: .04em; color: #b9bfd1; }
+-  html:lang(zh-CN) #exprs .favs, html:lang(zh-CN) #exprs.open .more { display: grid; gap: 5px; }
+-  html:lang(zh-CN) #exprs .favs { grid-template-columns: repeat(3, 1fr) 1.2fr; }
+-  html:lang(zh-CN) #exprs .more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+-  html:lang(zh-CN) #exprs button { padding: 5px 2px; }
+-  html:lang(zh-CN) #exprs h3 { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 7px; }
+-  html:lang(zh-CN) #author label.sl:has(input[type=range]) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; margin: 7px 0 10px; }
+-  html:lang(zh-CN) #author label.sl input[type=range] { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+-  html:lang(zh-CN) #author label.sl span:last-child { color: var(--accent2); }
+-  html:lang(zh-CN) .hint { overflow-wrap: anywhere; }
++  html:is(:lang(zh-CN),:lang(en)) body { font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
++  html:is(:lang(zh-CN),:lang(en)) #ui h2 { font-size: 12px; letter-spacing: .04em; color: #b9bfd1; }
++  html:is(:lang(zh-CN),:lang(en)) #exprs .favs, html:is(:lang(zh-CN),:lang(en)) #exprs.open .more { display: grid; gap: 5px; }
++  html:is(:lang(zh-CN),:lang(en)) #exprs .favs { grid-template-columns: repeat(3, 1fr) 1.2fr; }
++  html:is(:lang(zh-CN),:lang(en)) #exprs .more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  html:is(:lang(zh-CN),:lang(en)) #exprs button { padding: 5px 2px; }
++  html:is(:lang(zh-CN),:lang(en)) #exprs h3 { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 7px; }
++  html:is(:lang(zh-CN),:lang(en)) #author label.sl:has(input[type=range]) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; margin: 7px 0 10px; }
++  html:is(:lang(zh-CN),:lang(en)) #author label.sl input[type=range] { grid-column: 1 / -1; grid-row: 2; margin: 0; }
++  html:is(:lang(zh-CN),:lang(en)) #author label.sl span:last-child { color: var(--accent2); }
++  html:is(:lang(zh-CN),:lang(en)) .hint { overflow-wrap: anywhere; }
+   /* On portrait screens keep the face above the controls. OBS (ui=0) stays clean. */
+   @media (max-width: 660px) and (orientation: portrait) {
+     #ui { top: auto; bottom: 8px; width: calc(100% - 20px); max-height: 32%; scroll-padding-top: 50px; }
+@@ -138,8 +141,24 @@
+     body.noui:not(.pure) #showui { display: block; }
+   }
+   @media (max-width: 310px) {
+-    html:lang(zh-CN) #exprs .favs, html:lang(zh-CN) #exprs .more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++    html:is(:lang(zh-CN),:lang(en)) #exprs .favs, html:is(:lang(zh-CN),:lang(en)) #exprs .more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+     label.sl { grid-template-columns: 92px minmax(0, 1fr) 34px; }
++  }
++  html:lang(en) #exprs .favs, html:lang(en) #exprs .more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  html:lang(en) #exprs button { min-height: 31px; overflow-wrap: anywhere; }
++  html:lang(en) .sechead small { display: block; margin: 2px 0 0 12px; }
++  html:lang(en) #ui { width: min(340px, 100% - 20px); }
++  html:lang(en) .row { min-width: 0; }
++  html:lang(en) .hint, html:lang(en) label { overflow-wrap: anywhere; }
++  @media (max-width: 410px) {
++    html:lang(en) #ui { width: calc(100% - 20px); }
++  }
++  @media (max-width: 366px) {
++    html:lang(en) #exprs .favs, html:lang(en) #exprs .more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++  }
++  @media (max-width: 346px) {
++    .uihead { flex-wrap: wrap; gap: 5px; }
++    #modelsel { order: 4; flex-basis: 100%; margin: 0; }
+   }
+ </style>
+ </head>
+@@ -150,6 +169,7 @@
+   <div class="uihead">
+     <span class="brand">Keshin2D<small id="modelname"></small></span>
+     <select id="modelsel" title="モデルを切り替えます" hidden></select>
++    <select id="language"><option lang="zh-CN" value="zh-CN">简中</option><option lang="en" value="en">English</option><option lang="ja" value="ja">日本語</option></select>
+     <button id="hide" class="ghost" title="パネルを隠す（H キーでも切り替え）">隠す ✕</button>
+   </div>
+
+diff --git a/remote.html b/remote.html
+--- a/remote.html
++++ b/remote.html
+@@ -27,9 +27,16 @@
+   code { background: #2c2f3a; overflow-wrap: anywhere; padding: 1px 5px; border-radius: 5px; }
+   html:lang(zh-CN) body { font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+   .st { position: sticky; top: 0; background: var(--bg); padding: 6px 0; }
++  #language { float: right; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
++  #st { clear: both; z-index: 1; }
++  body.studio { max-width: 750px; margin: 0 auto; }
++  body.studio .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
++  .row button.selected { color: white; border-color: #b2c4ff; background: #4056b3; }
++  .row button:hover { border-color: var(--accent); }
+ </style>
+ </head>
+ <body hidden>
++<select id="language"><option lang="zh-CN" value="zh-CN">简体中文</option><option lang="en" value="en">English</option><option lang="ja" value="ja">日本語</option></select>
+ <h1>Keshin2D の合図</h1>
+ <div class="st" id="st" role="status">ボタンを押すと、ビューアの画面（URL に cue=1）が動きます。</div>
+
+@@ -42,6 +49,7 @@
+ <section><h2>演技</h2><div class="row" id="acts"></div></section>
+ <section><h2>変身</h2><div class="row" id="twin"></div></section>
+ <section><h2>表情</h2><div class="row" id="exprs"></div></section>
++<section id="mouthBlock" hidden><h2>口型</h2><div class="row" id="mouths"></div></section>
+ <div class="note">ストリームデッキ・AI の道具からは、<code>http://127.0.0.1:8770/cue?c=hand:wave</code> のように送れます（番号は、ビューアの窓に出ている番号）。</div>
+
+ <script type="module">
+@@ -56,6 +64,8 @@
+   const ACTS = [['yami', 'ガチ恋距離'], ['doya', 'ドヤ'], ['hyoko', 'ひょこっ'], ['naki', '大泣き'], ['gyoten', '仰天'], ['gekido', '激怒']];
+   const TWIN = [['chibi:toggle', 'ちびキャラに変身（もう一度で、もとに戻る）', 'big']];
+   const EXPRS = ['通常', 'にこ', '笑顔', '照れ', '怒り', 'びっくり', '困り', 'ウインク', 'わーい', 'にしし', 'てへ', 'ジト目', 'ω', 'ぷんぷん', 'がーん'];
++  const query = new URLSearchParams(location.search);
++  const studio = query.get('studio') === '1';
+   const st = document.getElementById('st');
+   async function send(c, label = c) {
+     try {
+@@ -67,17 +77,44 @@
+         ? tr('送りました: {0}（届いた画面 {1}）', japanese ? c : label, n)
+         : tr('送りましたが、聞いている画面がありません（ビューアの画面の URL に cue=1 を付けて開いてください）');
+       st.className = n ? 'st ok' : 'st ng';
++      return n > 0;
+     } catch (e) { st.textContent = tr('ビューアのサーバーに つながりません（start.bat で 開いていますか？）'); st.className = 'st ng'; }
+   }
+   const add = (id, list, pre) => { const root = document.getElementById(id);
+     for (const it of list) { const [c, label, cls] = Array.isArray(it) ? it : [it, it]; const b = document.createElement('button');
+       b.textContent = tr(label);
+       if (cls) b.className = cls;
+-      b.addEventListener('click', () => send((pre || '') + c, b.textContent));
++      b.addEventListener('click', async () => {
++        const received = await send((pre || '') + c, b.textContent);
++        if (studio && received) {
++          for (const other of document.querySelectorAll('.selected')) other.classList.remove('selected');
++          b.classList.add('selected');
++        }
++      });
+       root.appendChild(b);
+     }
+   };
+-  add('hands', HANDS, 'hand:'); add('sing', SING); add('acts', ACTS, 'act:'); add('twin', TWIN); add('exprs', EXPRS, 'expr:');
++  if (studio) {
++    document.body.classList.add('studio');
++    for (const id of ['hands','sing','acts','twin']) document.getElementById(id).closest('section').hidden = true;
++    document.querySelector('code').textContent = new URL('cue?c=expr:笑顔',location.href).href;
++    const id = query.get('model');
++    try {
++      if (!/^[\w-]+$/.test(id || '')) throw Error('model');
++      const list = await fetch('./models/'+id+'/presets.json').then(r => r.json());
++      const group = key => list.filter(p => p.group === key).map(p => p.name);
++      const mouths = group('mouth');
++      add('exprs', group('expression'), 'expr:');
++      add('mouths', mouths, 'expr:');
++      document.getElementById('mouthBlock').hidden = !mouths.length;
++      st.textContent = tr('出力先の準備ができました。');
++    } catch (e) {
++      st.className = 'st ng';
++      st.textContent = tr('モデルを読み込めません: ') + (id || '?') + '/presets.json';
++    }
++  } else {
++    add('hands', HANDS, 'hand:'); add('sing', SING); add('acts', ACTS, 'act:'); add('twin', TWIN); add('exprs', EXPRS, 'expr:');
++  }
+   document.getElementById('bpmset').addEventListener('click', () => send('bpm:' + Math.round(+document.getElementById('bpm').value || 90)));
+ </script>
+ </body>
+diff --git a/js/locale.js b/js/locale.js
+--- a/js/locale.js
++++ b/js/locale.js
+@@ -1,12 +1,24 @@
+ // Translate at the display boundary. Model keys, commands, scripts and saved values stay intact.
+-export const japanese = new URLSearchParams(location.search).get('lang') === 'ja';
++const requested = new URLSearchParams(location.search).get('lang');
++export const language = requested === 'ja' || requested === 'en' ? requested : 'zh-CN';
++export const japanese = language === 'ja';
++const english = language === 'en';
+ export const vowels = japanese
+   ? { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' }
++  : english ? { a: 'ah', i: 'ee', u: 'oo', e: 'eh', o: 'oh' }
+   : { a: '啊', i: '伊', u: '乌', e: '诶', o: '哦' };
+
+ // Native browser messages can be in English even on a Chinese desktop.
+ export function mediaError(err) {
+   if (japanese) return err.message;
++  if (english) return ({
++    NotAllowedError: 'Allow device access in your browser’s site settings, then try again.',
++    NotFoundError: 'No device found. Check the connection.',
++    NotReadableError: 'The device may be in use by another application.',
++    OverconstrainedError: 'This device does not support the requested settings.',
++    AbortError: 'Device disconnected. Please try again.',
++    SecurityError: 'Device access is blocked. Check your site permissions.'
++  })[err.name] || err.message;
+   switch (err.name) {
+     case 'NotAllowedError': return '未获授权。请在地址栏的网站设置中允许访问后重试。';
+     case 'NotFoundError': return '未找到可用设备，请检查连接。';
+@@ -19,6 +31,7 @@
+ }
+
+ const zh = {
++  '出力先の準備ができました。': '点击表情或口型，控制 OBS 中的角色。',
+   // 主面板、设备与自动演示
+   'モデルを切り替えます': '切换角色',
+   'クラゲちゃん': '小水母',
+@@ -417,20 +430,32 @@
+   'ビューアのサーバーに つながりません（start.bat で 開いていますか？）': '无法连接本地服务。请用启动脚本打开角色页，再试一次。',
+ };
+
++const dict = english ? (await import('./locale-en.js')).default : zh;
++
+ export function tr(source, ...values) {
+-  const msg = !japanese && Object.prototype.hasOwnProperty.call(zh, source) ? zh[source] : source;
++  const msg = !japanese && Object.prototype.hasOwnProperty.call(dict, source) ? dict[source] : source;
+   return values.length ? msg.replace(/\{(\d+)\}/g, (_, i) => values[i]) : msg;
+ }
+
+ // One pass over static labels, before the model or any generated controls are added.
+ export function localize() {
+-  document.documentElement.lang = japanese ? 'ja' : 'zh-CN';
++  document.documentElement.lang = language;
++  const picker = document.getElementById('language');
++  if (picker) {
++    picker.value = language;
++    picker.setAttribute('aria-label', {en:'Language', ja:'言語', 'zh-CN':'界面语言'}[language]);
++    picker.addEventListener('change', () => {
++      const url = new URL(location.href);
++      url.searchParams.set('lang', picker.value);
++      location.assign(url.href);
++    });
++  }
+   if (japanese) return;
+   document.title = tr(document.title);
+   const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+   while (nodes.nextNode()) {
+     const node = nodes.currentNode;
+-    if (node.parentElement.matches('script, style, textarea, code')) continue;
++    if (node.parentElement.matches('script, style, textarea, code, #language option')) continue;
+     const key = node.data.trim();
+     if (key) node.data = node.data.replace(key, () => tr(key));
+   }
+diff --git a/js/locale-en.js b/js/locale-en.js
+new file mode 100644
+--- /dev/null
++++ b/js/locale-en.js
+@@ -0,0 +1,408 @@
++// Display strings only. Protocol names and model data use the original keys.
++export default {
++  "モデルを切り替えます": "Switch character",
++  "クラゲちゃん": "Kurage",
++  "チワちゃん": "Chiwa",
++  "チワちゃん（チビ）": "Chiwa (chibi)",
++  "クラゲちゃん（チビ）": "Kurage (chibi)",
++  "パネルを隠す（H キーでも切り替え）": "Hide the panel (H)",
++  "隠す ✕": "Hide ✕",
++  "動かし方": "Tracking",
++  "カーソルの方を向きます": "Follow the pointer",
++  "マウス": "Mouse",
++  "Web カメラで、顔の動きに合わせます": "Track your face with a webcam",
++  "カメラ": "Camera",
++  "ひとり芝居を、くり返し再生します": "Loop a silent demo of gestures and expressions",
++  "おまかせ": "Auto demo",
++  "鏡写し（自分が右を向くと、画面でも右へ）": "Mirror my movements",
++  "マウスカーソルの方を向きます": "Move the pointer to turn the character.",
++  "声と口": "Voice & lip sync",
++  "マイクで口パク": "Mic lip sync",
++  "マイクの音の大きさ": "Microphone level",
++  "マイクの感度": "Mic sensitivity",
++  "喋っても 口の開きが小さいときは 上げる（喋ったときに、上の棒が いっぱいまで 伸びるくらいが 目安）": "If the mouth barely opens, raise this until the meter nearly fills.",
++  "せりふの母音どおりに口を動かします（音は出ません）。もう一度押すと止まります": "Preview speech animation without sound. Click again to stop.",
++  "口パクデモ": "Test lip sync",
++  "▾ ほかの表情を閉じる": "▾ Show fewer expressions",
++  "背景と配置": "Background & framing",
++  "明るい色": "Light gradient",
++  "暗い色": "Dark",
++  "白": "White",
++  "緑（クロマキー）": "Green screen",
++  "透過（OBS のブラウザソース用）": "Transparent for OBS Browser Source",
++  "画面をドラッグで位置、ホイールで大きさ。": "Drag to move. Scroll to zoom.",
++  "配置を戻す": "Reset framing",
++  "好みに合わせる": "Preferences",
++  "動き・髪の色・向きの上限・口": "Motion, hair, head turns & lips",
++  "キャラを作る人向け": "Creator tools",
++  "細かい値と書き出し": "Fine-tune & export",
++  "キャラの初期値を決めるための項目です。ふだん使うだけなら、開かなくてかまいません。": "Set the character's defaults here. For daily use, stick to the controls above.",
++  "髪を表示（外すと、顔の確認用）": "Show hair (turn off to inspect the face)",
++  "手で動かす（表情・向き・口）": "Manual pose & expression",
++  "今の配置・背景・動かし方・好みの値を入れた URL を作ります": "Copy the current framing, controls and preferences with a transparent background",
++  "OBS 用の URL をコピー": "Copy OBS link",
++  "パネルを出す（H キーでも切り替え）": "Show the panel (H)",
++  "▸ ほかの表情": "▸ More expressions",
++  "▸ ほかの表情（{0}）": "▸ More expressions ({0})",
++  "数字キー {0} でも切り替え": "Shortcut: {0}",
++  "画像を読み込み中…": "Loading layers…",
++  "画像を読み込めません: ": "Could not load layer: ",
++  "WebGL2 が使えません": "This browser does not support WebGL 2.",
++  "カメラで追従中": "Face tracking on",
++  "カメラとモデルを準備中…": "Starting camera and face tracking…",
++  "カメラの映像が途切れました。接続を確かめて、もう一度「カメラ」を押してください。": "Camera disconnected. Check it, then select Camera again.",
++  "カメラを開始できませんでした: ": "Could not start camera: ",
++  "マイクを開始できませんでした: ": "Could not start microphone: ",
++  "ひとり芝居を、くり返し再生します（声は出ません）": "Playing a silent loop of movements and expressions.",
++  "向きや表情を、手で止めています（上の「動かし方」を押すと、戻ります）": "Pose locked. Choose a tracking mode above to resume.",
++  "こんにちはー！": "Hi there!",
++  "みてみて！": "Look at this!",
++  "えへへ…": "Hehe…",
++  "わっ！": "Wow!",
++  "もー！": "Seriously!",
++  "あはは！": "Hahaha!",
++  "またねー！": "See you!",
++  "モデルを読み込めません: ": "Could not load character: ",
++  "▸ 表情と口型（{0}）": "▸ More expressions & mouth shapes ({0})",
++  "▾ 表情と口型を閉じる": "▾ Show fewer expressions & mouth shapes",
++  "通常": "Neutral",
++  "にこ": "Smile",
++  "笑顔": "Laugh",
++  "照れ": "Blush",
++  "怒り": "Angry",
++  "びっくり": "Surprise",
++  "困り": "Worried",
++  "ウインク": "Wink",
++  "閉じ目": "Rest",
++  "蔑む": "Disdain",
++  "青ざめ": "Tearful",
++  "ハート": "Hearts",
++  "キラキラ": "Stars",
++  "ぐるぐる": "Dizzy",
++  "闇": "Dark",
++  "ω": "Cat lip",
++  "てへ": "Playful",
++  "わーい": "Cheer",
++  "にしし": "Grin",
++  "にやり": "Smirk",
++  "ぽかん": "Dazed",
++  "ジト目": "Side-eye",
++  "ぎゅっ": "Squint",
++  "やったー": "Victory",
++  "がーん": "Shock",
++  "ぷんぷん": "Pout",
++  "口型A": "A · ah",
++  "口型I": "I · ee",
++  "口型U": "U · oo",
++  "口型E": "E · eh",
++  "口型O": "O · oh",
++  "わーい_ω": "Cheer · Cat lip",
++  "ウインク_控えめ": "Soft wink",
++  "ふんっ": "Hmph",
++  "手": "Gestures",
++  "演技": "Actions",
++  "ガチ恋距離": "Close-up",
++  "ドヤ": "Proud",
++  "ひょこっ": "Peek",
++  "両手": "Both hands",
++  "両手でふる": "Wave both",
++  "両手ピース": "Double peace",
++  "もじもじ": "Shy",
++  "わんこの手": "Paws",
++  "手をふる": "Wave",
++  "ピース": "Peace",
++  "はーい": "Hand up",
++  "ちょいちょい": "Beckon",
++  "いいね": "Thumbs up",
++  "指ハート": "Finger heart",
++  "バイバイ": "Bye",
++  "キーの S でも 入り切りできます（歌っている間の スペースキーで、拍を 合わせる）": "Press S to start or stop. With the mic in hand, press Space to tap the beat.",
++  "マイクで歌う": "Sing with mic",
++  "手を使わない": "Hands down",
++  "やれやれ": "Shrug",
++  "大泣き": "Cry",
++  "仰天": "Gasp",
++  "激怒": "Rage",
++  "変身": "Transform",
++  "キーの O でも 切り替えられます。チビの間は、演技と 表情だけ（手と マイクは 出ません）": "Shortcut: O. The chibi form supports expressions and actions, but hides hand and mic controls.",
++  "ちびキャラに変身": "Go chibi",
++  "激怒_怒鳴る": "Roar",
++  "手（読み込み中… {0} / {1}）": "Loading gestures… {0} / {1}",
++  "キーの {0} でも 出せます": "Shortcut: {0}",
++  "ひょこっ＋動画": "Peek + video",
++  "ちびキャラ": "Chibi",
++  "ちびキャラ（読めません）": "Could not load chibi",
++  "準備中…": "Getting ready…",
++  "もとに戻る": "Back to normal",
++  "動きの好み": "Motion style",
++  "おちついた": "Calm",
++  "ふつう": "Default",
++  "元気": "Lively",
++  "顔を左右に振って、うなずきます（揺れ方の違いを見るため。動かし方が「マウス」のとき）": "In Mouse mode, the character shakes and nods to preview motion.",
++  "▶ ためしに動かす": "▶ Preview motion",
++  "髪と飾りの揺れ": "Hair & accessory sway",
++  "体の動き（呼吸・ゆれ）": "Breathing & body sway",
++  "瞳のぷるん": "Iris bounce",
++  "100% が、このキャラの初期の動きです。値を変えると、ためしに顔を振って見せます（揺れ方の違いは、動いたときに見えます）。": "100% is the original range. The character moves to preview the change.",
++  "髪の色": "Hair color",
++  "もとの色": "Original",
++  "黒": "Black",
++  "茶": "Brown",
++  "金": "Blond",
++  "銀": "Silver",
++  "赤": "Red",
++  "ピンク": "Pink",
++  "紫": "Purple",
++  "青": "Blue",
++  "水色": "Sky blue",
++  "緑": "Green",
++  "好きな色を 選ぶ": "Pick a hair color",
++  "色合い（もとの色から ずらす）": "Hue shift",
++  "あざやかさ": "Saturation",
++  "明るさ": "Brightness",
++  "ハイライトも 一緒に 変える": "Tint highlights",
++  "髪（と 眉）の色だけが 変わります。線の色は 変わりません。丸い色見本か、右端の 色えらびで 色を 決めて、スライダーで 整えます。": "Pick a swatch or use the color picker, then adjust the sliders. Only hair and brows change; outlines stay intact.",
++  "向きの上限": "Head movement",
++  "向きのボタンを押すと、その向きの上限いっぱいで顔が止まります。止めたまま、下の上限を動かして、崩れない所・好みの所に決めてください。": "Choose a direction to lock the head at its limit. Adjust the sliders until the face looks natural.",
++  "左右の上限(°)": "Turn limit (°)",
++  "上向きの上限(°)": "Look up (°)",
++  "下向きの上限(°)": "Look down (°)",
++  "かしげの上限(°)": "Tilt limit (°)",
++  "向きを止める前の動かし方（マウスなど）へ戻します": "Return to the previous tracking mode",
++  "止めるのをやめる": "Unlock pose",
++  "動きの好み・向きの上限・マイクの口パク・母音の口の大きさを、このキャラの初期値に戻します（覚えた声は、消しません）": "Reset motion, head limits, mic lip sync and vowel shapes. Keep voice calibration.",
++  "好みを全部もとに戻す": "Reset preferences",
++  "髪飾りのリボン": "Hair bow",
++  "髪飾りの鎖としずく": "Chain & drop charm",
++  "胸のリボン": "Chest bow",
++  "胸のパールとしずく": "Pearl & drop pendant",
++  "クラゲの傘": "Jellyfish bell",
++  "肉球のピアス（画面左）": "Paw earring (screen left)",
++  "肉球のピアス（画面右）": "Paw earring (screen right)",
++  "アホ毛": "Hair tuft",
++  "ファスナーの引き手": "Zipper pull",
++  "ヘッドホン": "Headphones",
++  "飾りごとに決める（{0} 個）": "Adjust accessories ({0})",
++  "髪を {0} に": "Set hair color: {0}",
++  "マイクの口パク": "Mic lip sync",
++  "口パクの大きさ": "Mouth opening",
++  "小さい音を無視": "Noise threshold",
++  "声の高さ": "Pitch",
++  "口の形が声と合わないときは、「声を覚えさせる」を押して、案内のとおりに「あー」「いー」…と 1 つずつ、のばして言ってください。": "If the mouth shapes seem off, choose Calibrate voice and hold the sounds ah, ee, oo, eh and oh in order.",
++  "「あ」から「お」まで、順に 1 秒ずつ、あなたの声を覚えます": "Record five vowels, about one second each.",
++  "声を覚えさせる": "Calibrate voice",
++  "忘れる": "Clear calibration",
++  "1 つだけ覚え直す:": "Single vowel: ",
++  "母音の口の大きさ": "Vowel shapes",
++  "母音を押すと、その口の形で止まります。下のスライダーで、声を出したときの、いちばん大きく開いた形を決めてください。もう一度押すと、止めるのをやめます。": "Choose a vowel to hold its pose. Set the maximum opening for speech, then click the vowel again to release.",
++  "「あ・い・う・え・お」を順に 2 回言わせます（音は出ません）": "Two silent passes through A, I, U, E and O",
++  "あいうえお と言わせる": "Preview vowels",
++  "開き（倍率）": "Opening scale",
++  "幅（倍率）": "Width scale",
++  "上下の位置": "Vertical position",
++  "「{0}」を初期値に戻す": "Reset {0}",
++  "「{0}」だけ、覚え直す": "Recalibrate {0} only",
++  "覚えた声: ": "Calibrated: ",
++  "なし（一般的な値 ×「声の高さ」を使っています）": "None (defaults × pitch)",
++  "マイクを使えませんでした。ブラウザの、マイクの許可を確かめてください。": "No microphone. Check the site's microphone permissions.",
++  "聞き取れませんでした。もう一度、": "Could not hear you. Please try again.",
++  "「{0}ー」と、のばして言ってください…": "Hold “{0}”…",
++  "「{0}」が聞き取れませんでした。静かな所で、もう一度押してください。": "Could not hear “{0}”. Try again somewhere quieter.",
++  "母音の口の形（くわしく）": "Vowel details",
++  "「好みに合わせる」の「母音の口の大きさ」で母音を選ぶと、その母音の、残りの項目がここに出ます。": "Choose a vowel in Preferences → Vowel shapes to see more controls here.",
++  "開き（高さ）": "Opening height",
++  "幅": "Width",
++  "開く向き（上へ）": "Upper lip lift",
++  "丸さ（すぼめ）": "Lip rounding",
++  "上の線の反り": "Upper lip curve",
++  "下のとがり": "Lower lip point",
++  "口の色と線": "Mouth colors & lines",
++  "線の色": "Line color",
++  "口の中（上）": "Inner mouth, top",
++  "口の中（下）": "Inner mouth, bottom",
++  "舌の色": "Tongue",
++  "歯の色": "Teeth",
++  "線の太さ": "Line weight",
++  "歯の見える幅": "Visible teeth width",
++  "口の色と線を初期値に戻す": "Reset mouth colors & lines",
++  "顔の左右": "Turn",
++  "顔の上下": "Nod",
++  "顔のかしげ": "Tilt",
++  "体の左右": "Body shift",
++  "右目（画面左）": "Right eye (screen left)",
++  "左目（画面右）": "Left eye (screen right)",
++  "笑い目": "Smiling eyes",
++  "下まぶたの細め 右目（画面左）": "Right lower lid (screen left)",
++  "下まぶたの細め 左目（画面右）": "Left lower lid (screen right)",
++  "視線 左右": "Horizontal gaze",
++  "視線 上下": "Vertical gaze",
++  "眉の上下": "Brow height",
++  "眉の角度": "Brow angle",
++  "眉を髪の上に": "Brows over bangs",
++  "目の傾き（困り − / にらみ +）": "Eye tilt (− worried / + angry)",
++  "ぎゅっと閉じる": "Eyes squeezed shut",
++  "瞳の大きさ": "Iris size",
++  "ほほの赤み": "Blush intensity",
++  "眉の形（山なり +）": "Brow curve (+ arched)",
++  "口の開き": "Mouth open",
++  "口の形": "Mouth form",
++  "口の幅": "Mouth width",
++  "口のすぼめ": "Pucker",
++  "歯を見せる": "Show teeth",
++  "口の線の波": "Wavy lip",
++  "八重歯": "Fang",
++  "舌を出す": "Tongue out",
++  "口の上下の位置": "Mouth height",
++  "口の上の線の反り": "Upper lip curve",
++  "口の下のとがり": "Lower lip point",
++  "口の開く向き（上へ）": "Upper lip lift",
++  "口の横曲げ（− 画面左 / + 画面右）": "Mouth offset (− left / + right)",
++  "顔の動き・髪の揺れ（くわしく）": "Face & hair motion",
++  "顔の奥行き": "Facial depth",
++  "髪の揺れやすさ": "Hair response",
++  "鼻と口の立体感": "Nose & mouth depth",
++  "上下の向きで、鼻と口を目と一緒に動かす": "Nose and lips follow eye height on nods",
++  "横向きで、口の形を左右に崩さない": "Preserve mouth shape on turns",
++  "下向きで、口を小さくする": "Shrink mouth when looking down",
++  "上下の向きで、口を顔の丸みに沿って曲げる": "Curve lip line on nods",
++  "横向きで、目と眉を、あご先に合わせて動かす": "Eyes and brows follow chin on turns",
++  "斜めで、顔の中心線を傾ける": "Face axis on diagonal turns",
++  "下向きで、ほほの輪郭を、目と一緒に下げる": "Lower cheeks with eyes on downward nods",
++  "振り向きの髪の流れ": "Hair swing on turns",
++  "髪の房ごとのばらつき": "Strand variation",
++  "毛束のふわふわ": "Hair volume",
++  "表情の切り替わりのはずみ": "Expression bounce",
++  "まゆ・下まぶたの連動": "Brow and lower lid linkage",
++  "まゆのはずみ（目の開きについて）": "Brow bounce on eye opening",
++  "体の動き（呼吸・遅れ・ひねり）": "Body motion (breath, lag, twist)",
++  "体のひねり（顔の向きに、体も少し向く。− で逆向き）": "Body follows head (negative reverses)",
++  "ひねりの速さ（大きいほど、顔とほぼ同時に向く）": "Body turn speed (higher = less lag)",
++  "瞳の動く幅（1 = 前と同じ）": "Gaze range (1 = original)",
++  "瞳が 自分で動く量（0 = 前と同じ。視線の小さな動きが 大きく・こまめに）": "Eye dart intensity and rate (0 = original)",
++  "口パクの整理（0 = 前と同じ。「う」を点にしない・丸い口を傾けない）": "U shape and rounded mouth correction",
++  "首振りの質（大きく振ると 弧を通る・動き出しは なだらか・止まりぎわが 締まる）": "Head turn arc and easing",
++  "表情を替えた瞬間は、こちらを見る（よそ見・視線の小さな動きを 少しの間 止める）": "Brief eye contact on expression change",
++  "口を開けると、あごが 少し下がる": "Jaw drop when speaking",
++  "肩の受け（跳ね・かしげ・うなずきに、肩が少し遅れてついていく）": "Shoulder lag on bounce, tilt and nod",
++  "まつげの張り出し（横向きで、奥の目尻のまつげが輪郭の外へ出る）": "Far lashes extend past face on turns",
++  "生きている感（全体の強さ）": "Natural motion",
++  "目: 開きのゆらぎ・細める・左右の差": "Eye-opening variation and asymmetry",
++  "頭: 話しながらうなずく・かしげる": "Nod and tilt during speech",
++  "口: 話しながら片側へ曲げる": "Mouth asymmetry during speech",
++  "体: 跳ねる・沈む（話しはじめ・表情の切り替え）": "Body bounce on speech and expression changes",
++  "カートゥーン度（表情を切り替えた瞬間の、タメ・伸び縮み・誇張）": "Squash and stretch",
++  "漫符（汗・怒りマーク・！？・きらきら）": "Comic accents (sweat, anger, sparkles)",
++  "見え方の口パク（マイク。0 = 前と同じ。1 = 1 拍に 1 つの形・声に 自動で 慣れる）": "Mouth rhythm (1 = one shape per beat, adapts to speech)",
++  "形の変わりやすさ（同じ形を 続けにくく）": "Reduce repeated mouth shapes",
++  "形の割合を ふだんの日本語に 寄せる（多すぎる形を 控える）": "Bias vowels toward spoken Japanese",
++  "強い拍は 大きい形（あ・お）、弱い拍は 小さい形（い・う）に": "A and O on accents, I and U on light beats",
++  "形の移り変わりの なめらかさ（秒。0 = すぐ替わる）": "Mouth transition (seconds, 0 = instant)",
++  "口の反応の速さ（0 = 前と同じ。声と口の ずれを 縮める）": "Lip response (0 = original)",
++  "口を 少し 遅らせる（秒）": "Lip delay (seconds)",
++  "口パクの 口の開き（マイク。1 = 前と同じ。小さくすると「あ」なども 控えめに）": "Mic mouth opening (1 = original)",
++  "細め目: 下まぶたの上がる量（細め 1 で、目の開きの 何割）": "Lower lid lift when squinting",
++  "細め目: まん中ほど 多く上げる（下まぶたの線が まっすぐに近づく）": "Extra lift at center of lower lid",
++  "細め目: 上まぶたも 少し下げる（細め 1 で、目の開きの 何割。0 = 下まぶただけ）": "Upper lid drop (0 = lower lid only)",
++  "細め目: ほほえむとき、下まぶたも 細める（0 = 前と同じ。1 = 細め 0.3）": "Squint on smile (1 = 0.3)",
++  "細め目の 左右の差: 片目を 少し強く（口を曲げた側。0 = 左右同じ）": "Squint more on the raised side of the mouth",
++  "細め目の 左右の差: もう片方が 少し遅れる（秒）": "Delay opposite squint (seconds)",
++  "細め目の 左右の差: 左右 別々に ゆっくり揺らぐ": "Independent eyelid movement",
++  "細め目: 上を見ると、下まぶたも 少し上がる（0 = 前と同じ）": "Raise lower lids on upward gaze",
++  "黙っている間の 口元（きゅっと・ゆるめる・もにょっ。0 = 前と同じ）": "Resting mouth movements",
++  "瞳の立体感: 目線で 瞳孔が 少し遅れる（動いた量の割合。0 = 前と同じ）": "Iris depth: pupil lag",
++  "瞳の立体感: 目線で 光が 少し先へ進む（動いた量の割合）": "Iris depth: highlight lead",
++  "上を見たときの 光の控え（0 = そのまま・1 = 上目でも光が隠れない量）": "Keep highlights when looking up (0 = original)",
++  "演技・手の始まりの 戻り時間（秒。0 = すぐ戻る）": "Recenter before a gesture or action (seconds)",
++  "手が 体と顔に ついていく（0 = 前と同じ = 画面に 貼りついたまま）": "Hand tracking weight (0 = screen fixed)",
++  "顔の動き・髪の揺れを初期値に戻す（向きの上限も）": "Reset face, hair & head limits",
++  "大きさ": "Amount",
++  "速さ": "Speed",
++  "止まりやすさ": "Damping (higher = settles faster)",
++  "揺れ物を初期値に戻す": "Reset sway",
++  "瞳の動き（ぷるん・うるみ）": "Iris motion & highlights",
++  "まばたきのあと、瞳がぷるんと揺れます。「まばたきさせる」を押すと、すぐに見られます。0 にすると、その動きは無くなります。": "Select Blink to preview iris bounce. Set the bounce to zero to turn it off.",
++  "まばたきさせる": "Blink",
++  "瞳の中のふくらみ": "Iris depth",
++  "瞳のうるみ": "Eye shimmer",
++  "視線のはずみ": "Gaze bounce",
++  "瞳のつぶれ（まばたきで まぶたに 押される。0 = 無し）": "Iris squeeze on blink (0 = off)",
++  "瞳の動きを初期値に戻す": "Reset iris motion",
++  "表情を作る・直す（目・瞳・眉の混ぜ方）": "Edit eyes & brows",
++  "表情のボタンを 1 つ選んでから、スライダーを動かすと、その表情の 目・瞳・眉が すぐ変わります（「通常」は 変えられません）。決まったら「この表情の値を書き出す」で 出た文字を 貼ってください。ページを開き直すと、もとの値に戻ります。": "Select an expression, then tune the sliders. Neutral is fixed. Export your changes before refreshing the page.",
++  "目の開き（1 = ふつう・1.2 = 見開く・0 = 閉じる）": "Eye opening (0 shut / 1 normal / 1.2 wide)",
++  "目の大きさ（+0.3 で 1.3 倍）": "Eye size (+0.3 = 1.3×)",
++  "瞳の大きさ（−0.9 で 点・+ で 大きく）": "Pupil size (−0.9 dot / + larger)",
++  "視線 左右（− 画面左 / + 画面右。±2 で 白目の端）": "Horizontal gaze (±2 = edge)",
++  "視線 上下（− 上 / + 下）": "Vertical gaze (− up / + down)",
++  "左右の瞳の間（+ 外へ開く / − 寄せる。寄り目・離れ目の直し）": "Eye spacing (+ apart / − together)",
++  "眉の角度（困り − / 怒り +）": "Brow angle (− worried / + angry)",
++  "喋るときの口を すぼめる（あ・え → お、い → う）": "Round lips in speech (A/E → O, I → U)",
++  "差し替えの口の 上下の位置（+ で下。画素）": "Replacement mouth height (px, + down)",
++  "差し替えの口の 大きさ（+0.2 で 1.2 倍）": "Replacement mouth size (+0.2 = 1.2×)",
++  "この表情の値を書き出す": "Export expression",
++  "今の調整値を書き出す（初期値にする）": "Export character defaults",
++  "今の調整値を書き出す": "Export settings",
++  "演技の顔を 選ぶ:": "Action expression: ",
++  "揺れ物（{0} 個）": "Moving parts ({0})",
++  "今の表情: ": "Expression: ",
++  "コピーしました。": "Copied.",
++  "下の文字を選んでコピーしてください。": "Select and copy the text below.",
++  "上の文字を選んでコピーしてください。": "Select and copy the text above.",
++  "char.json の同じ名前の項目（tune・params・view・mouthVector・hat・physics_tune・mouthShapes・keyMouthShapes・eyeTune）と置き換えて、モデルを書き出し直すと初期値になります。params（目・視線・眉・瞳・ほほ・口の値）は、「手で動かす」で動かしているときは、そのスライダーの今の値、それ以外のときは、今の初期値です（顔の向き・体の左右・口の開きは 入りません）。view は、今の映す範囲です。「動きの好み」の % は、使う人の好みなので、入りません。": "Copy these entries into the matching fields in char.json, then export the model again. The params field contains manual eye, brow, gaze, cheek and mouth settings; other modes use defaults. Head angles, body shift, mouth opening and motion percentages are omitted. The view field stores framing.",
++  "OBS の「ブラウザ」ソースの URL に貼ってください。起動した黒い窓（サーバー）は、開いたままにします。調整を変えたら、もう一度コピーして貼り直します（マイクの声の覚えは、URL には入りません）。": "Paste into the URL field of an OBS Browser Source. Keep the server running. Copy the link again after changing settings. Voice calibration stays in this browser.",
++  "動画の位置（ひょこっ＋動画）": "Video placement (Peek + video)",
++  "動画: ": "Video: ",
++  "緑の背景を抜く": "Green screen",
++  "背景が透明": "Transparent background",
++  "）。読み込み中…": "), loading…",
++  "止めて 重ねて 見る（位置合わせ）": "Pause and overlay for alignment",
++  "見るコマ（秒）": "Preview time (seconds)",
++  "左右（まん中）": "Center X",
++  "上下（まん中）": "Center Y",
++  "音の大きさ": "Volume",
++  "長さ不明": "Unknown duration",
++  "動画を 読めませんでした: ": "Could not load video: ",
++  "流して見る（演技を出す）": "Preview action",
++  "初期値に戻す": "Restore defaults",
++  "位置を書き出す": "Export placement",
++  "clips/{0}/clips.json の hyokov に 書くと、配信（OBS）でも この位置になります。": "Put these values in the hyokov section of clips/{0}/clips.json to use this position in OBS.",
++  "Keshin2D の合図": "Keshin2D Remote",
++  "ボタンを押すと、ビューアの画面（URL に cue=1）が動きます。": "Add cue=1 to the avatar URL, then use these buttons to control it.",
++  "歌": "Singing",
++  "マイクで歌う（入り／切り）": "Toggle singing",
++  "拍をたたく": "Tap beat",
++  "テンポ": "Tempo (BPM)",
++  "合わせる": "Apply",
++  "「拍をたたく」を 曲に合わせて 3〜4 回 押すと、テンポと 拍の頭が そろいます。": "Tap three or four times to sync the tempo and downbeat.",
++  "ちびキャラに変身（もう一度で、もとに戻る）": "Toggle chibi",
++  "ストリームデッキ・AI の道具からは、": "Send a cue from Stream Deck or another tool: ",
++  "のように送れます（番号は、ビューアの窓に出ている番号）。": ". Use the port shown in the server window.",
++  "送れませんでした: ": "Could not send: ",
++  "送りました: {0}（届いた画面 {1}）": "Sent “{0}” to {1} viewer(s).",
++  "送りましたが、聞いている画面がありません（ビューアの画面の URL に cue=1 を付けて開いてください）": "No viewers connected. Add cue=1 to the avatar URL and reload it.",
++  "ビューアのサーバーに つながりません（start.bat で 開いていますか？）": "Cannot reach the local server. Start it with the launcher, then try again.",
++  "表情": "Expressions",
++  "口型": "Mouth shapes",
++  "微张": "Parted",
++  "圆唇": "Round",
++  "露齿": "Teeth",
++  "视频尺寸": "Video size",
++  "头顶弯毛": "Curled tuft",
++  "左兔耳": "Left ear",
++  "右兔耳": "Right ear",
++  "左马尾": "Left ponytail",
++  "右马尾": "Right ponytail",
++  " 秒": " s",
++  "左上": "Up left",
++  "上": "Up",
++  "右上": "Up right",
++  "左": "Left",
++  "正面": "Front",
++  "右": "Right",
++  "左下": "Down left",
++  "下": "Down",
++  "右下": "Down right",
++  "出力先の準備ができました。": "Ready. Select an expression or mouth shape for the OBS character.",
++  "左手": "Left hand",
++  "右手": "Right hand"
++};
+diff --git a/js/avatar.js b/js/avatar.js
+--- a/js/avatar.js
++++ b/js/avatar.js
+@@ -18,7 +18,7 @@
+ // あとから読み込む js（keyshape.js・lipsync.js）に付ける印。index.html が付けた ?v= と同じ値（無ければ今の時刻）。
+ // 印が無いと、ブラウザが前の版をしまったまま使い、強制更新でも古い keyshape.js のままになることがある
+ const JS_V = new URL(import.meta.url).searchParams.get('v') || String(Date.now());
+-const { tr, japanese, vowels, mediaError, localize } = await import('./locale.js?v=' + JS_V);
++const { tr, japanese, language, vowels, mediaError, localize } = await import('./locale.js?v=' + JS_V);
+ localize();
+ document.getElementById('ui').hidden = false;
+ const $ = (s) => document.querySelector(s);
+@@ -1085,6 +1085,11 @@
+
+ // ---- レイヤーごとの動かし方を決める ----------------------------------------
+ const NECK_COMPLETE = !!(model.neck && model.neck.complete);
++// A short complete neck can expose its painted top edge on combined yaw,
++// pitch and roll. Extend only the upper stem behind the lower face.
++const NECK_JOIN = NECK_COMPLETE && (model.bodyTwist?.neckJoin ?? (q.get('neckJoin') === '1'));
++const neckAnchorY = FACE_TOP + FACE_H * 0.74;
++const neckAnchor = [0, 0];
+ const FACE = [1, 0, 0, 0], EYE_R = [0, 1, 0, 0], EYE_L = [0, 0, 1, 0], MOUTH = [0, 0, 0, 1], NONE = [0, 0, 0, 0];
+ const tmp = [0, 0];
+ const one = () => 1;
+@@ -1822,9 +1827,10 @@
+     return hairPart(L, rigid ? null : 'back', (CLUMPS && n === '後頭部' ? SHELL.clumpBack : HFIELD && n === '後頭部' ? SHELL.back2 : HAIR_SHELL[n]) || SHELL.back2, 560, L.y + L.h - 560);
+   }
+   if (n === '首') {
++    const inset = NECK_JOIN ? clamp(L.y - neckAnchorY, 0, L.h * 0.5) : 0;
+     return { cell: 40, deform: (x0, y, out) => {
+       // あごの裏に隠れている上の端は、内側へすぼめておく（あごが動いたとき、切り口の角がのぞかないように）
+-      // 首を上まで描いてあるモデル（model.json の neck.complete）では、すぼめない・顔と一緒に動かさない。
++      // 首を上まで描いてあるモデルでは、幅を保つ。neckJoin 時のみ首の上端をあごの奥までつなぐ。
+       // すぼめると顔を上げたとき細く見え、顔と一緒に動かすと横を向いたとき首の上だけずれる
+       const x = NECK_COMPLETE ? x0 : 1500 + (x0 - 1500) * lerp(0.3, 1, sstep(985, 1130, y));
+       // 首は、ひねりの軸の上にある。付け根だけ、えりに少しついていく（nb）。ひねっている間は、付け根を、えりの下で少し広げる（nw）:
+@@ -1840,6 +1846,12 @@
+       }
+       // いちばん上（あごの裏に隠れている部分）は顔と一緒に動かす。あごが動いたとき、首の上の切り口がのぞかないように
+       const hide = NECK_COMPLETE ? 0 : 1 - sstep(985, 1045, y);
++      if (inset > 0) {
++        const blend = 1 - sstep(0.08, 0.46, (y - L.y) / L.h);
++        const offset = x0 - L.x - L.w / 2;
++        out[0] = lerp(out[0], neckAnchor[0] + offset, 0.42 * blend);
++        out[1] -= inset * blend;
++      }
+       if (hide > 0) { surfMap(SKIN, x, y, tmp2); headPose(tmp2); out[0] = lerp(out[0], tmp2[0], hide); out[1] = lerp(out[1], tmp2[1], hide); }
+     } };
+   }
+@@ -3435,6 +3447,10 @@
+
+   stepSway(dt, time);
+   if (skipDraw) return;
++  if (NECK_JOIN) {
++    surfMap(SKIN, HX, neckAnchorY, neckAnchor);
++    headPose(neckAnchor);
++  }
+   // 下まぶたは、口角が上がる・口が大きく開くと、ほおに押されて少し上がる
+   eyes.R.lift = eyes.L.lift = tune.link * (0.03 * clamp(F.mouthForm, 0, 1) + 0.022 * clamp(F.mouthOpen, 0, 1));
+   if (ex.lookX || ex.lookY) { F.gazeX = clamp(F.gazeX + ex.lookX, -2.2, 2.2); F.gazeY = clamp(F.gazeY + ex.lookY, -2.2, 2.2); }   // 実験 24: 表情の 視線（横目）
+@@ -4672,12 +4688,12 @@
+   root.appendChild(note);
+   const grid = document.createElement('div');
+   grid.id = 'dirs';
+-  grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,52px);gap:4px;margin-bottom:8px';
++  grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px';
+   const DIRS = [['左上', -1, 1], ['上', 0, 1], ['右上', 1, 1], ['左', -1, 0], ['正面', 0, 0], ['右', 1, 0], ['左下', -1, -1], ['下', 0, -1], ['右下', 1, -1]];
+   for (const [label, dx, dy] of DIRS) {
+     const b = document.createElement('button');
+-    b.textContent = label;
+-    b.title = label;
++    b.textContent = tr(label);
++    b.title = tr(label);
+     b.style.cssText = 'padding:6px 0;text-align:center';
+     b.addEventListener('click', () => {
+       setMode('manual');
+@@ -5057,7 +5073,7 @@
+   CLIP.ok.then(() => {
+     const d = CLIP.dur(), inp = FR[0].input;
+     inp.max = String(d > 0 ? Math.max(d - 0.02, 0) : 30); FR[0].show();   // 長さが 分からない 動画は 30 秒まで
+-    note.textContent = tr('動画: ') + CLIP.file + '（' + (d > 0 ? d.toFixed(1) + ' 秒' : tr('長さ不明')) + '・' + CLIP.video.videoWidth + '×' + CLIP.video.videoHeight + '・' + (CLIP.key === 'green' ? tr('緑の背景を抜く') : tr('背景が透明')) + '）';
++    note.textContent = tr('動画: ') + CLIP.file + '（' + (d > 0 ? d.toFixed(1) + tr(' 秒') : tr('長さ不明')) + '・' + CLIP.video.videoWidth + '×' + CLIP.video.videoHeight + '・' + (CLIP.key === 'green' ? tr('緑の背景を抜く') : tr('背景が透明')) + '）';
+   }, () => { note.textContent = tr('動画を 読めませんでした: ') + CLIP.file; });
+   const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px'; root.appendChild(row);
+   const btn = (label, f) => { const b = document.createElement('button'); b.textContent = tr(label); b.addEventListener('click', f); row.appendChild(b); return b; };
+@@ -5239,7 +5255,8 @@
+     for (const s of SHADOWS) if (q.get('sh_' + s.id) === '0') p.set('sh_' + s.id, '0');
+   }
+   if (q.get('cue') === '1') p.set('cue', '1');   // 実験 44: 合図の入口（今の画面が 聞いていれば、OBS の画面も 聞く）
+-  if (japanese) p.set('lang', 'ja');
++  if (language !== 'zh-CN') p.set('lang', language);
++  if (NECK_JOIN) p.set('neckJoin', '1');
+   if (Object.keys(set).length) p.set('set', JSON.stringify(set));
+   const url = location.origin + location.pathname + '?' + p.toString();
+   const msg = $('#obsmsg');
+diff --git a/js/twin.js b/js/twin.js
+--- a/js/twin.js
++++ b/js/twin.js
+@@ -27,7 +27,7 @@
+     ifr.id = 'twin'; ifr.title = tr('ちびキャラ'); ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+     Object.assign(ifr.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0', pointerEvents: 'none', visibility: 'hidden', background: 'transparent', transformOrigin: '50% 100%' });
+     const p = new URLSearchParams({ model: name, twin: 'child', ui: '0', bg: 'transparent', clip: '0', hands: '0' });   // 実験 52: チビは 演技と 表情だけ（手と マイクは 出さない）
+-    if (q.get('lang') === 'ja') p.set('lang', 'ja');
++    if (q.has('lang')) p.set('lang', q.get('lang'));
+     for (const k of ['seed', 'hair']) if (q.has(k)) p.set(k, q.get(k));
+     ifr.src = location.pathname + '?' + p.toString();
+     view.after(ifr);
+diff --git a/tools/serve.py b/tools/serve.py
+--- a/tools/serve.py
++++ b/tools/serve.py
+@@ -218,7 +218,16 @@
+     url = "http://127.0.0.1:%d/index.html?model=%s%s" % (port, o.model, ("&" + o.query) if o.query else "")
+     print("Keshin2D 本地预览： " + url)
+     if os.path.isfile(os.path.join(ROOT, "remote.html")):
+-        print("遥控器： http://127.0.0.1:%d/remote.html （在角色页网址末尾加 &cue=1 即可接收指令）" % port)
++        opts = urllib.parse.parse_qs(o.query)
++        controls = {}
++        if os.path.isfile(os.path.join(models, o.model, "presets.json")):
++            controls.update(studio=1, model=o.model)
++        if opts.get("lang", [""])[0] in ("ja", "en", "zh-CN"):
++            controls["lang"] = opts["lang"][0]
++        remote = "http://127.0.0.1:%d/remote.html" % port
++        if controls:
++            remote += "?" + urllib.parse.urlencode(controls)
++        print("Remote / 遥控器： " + remote + ("" if opts.get("cue") == ["1"] else " （在角色页网址末尾加 &cue=1 即可接收指令）"))
+     if o.lan:
+         try:   # 自分の LAN の番号を 知るだけ（何も 送らない）
+             s_ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -26,7 +26,7 @@
+
+ **▶ ブラウザで試す: <https://rotejin.github.io/Keshin2D/>**（インストール不要。パネルの上の欄で、モデルを切り替えられます）
+
+-このローカル版の操作パネルとリモコンは、簡体字中国語が標準です。日本語で使うには、URL に `lang=ja` を付けてください（例: `index.html?model=chiwa&lang=ja`・`remote.html?lang=ja`）。キー・表情名の指定・合図・保存値・書き出す項目名は共通です。以下は日本語表示で説明します。
++このローカル版の操作パネルとリモコンは、右上のメニューで簡体字中国語（既定）・日本語・英語を切り替えられます。`lang=ja` で日本語、`lang=en` で英語になります。キー・表情名の指定・合図・保存値・書き出す項目名は共通です。以下は日本語表示で説明します。
+
+ ## 必要なもの
+
+@@ -159,7 +159,8 @@
+ | 指定 | 例 | 内容 |
+ |---|---|---|
+ | `model` | `model=chiwa` | 開くモデル（`models/` の中のフォルダ名。書かなければ `kurage02`） |
+-| `lang` | `lang=ja` | 日本語表示（指定なしは簡体字中国語。リモコンも同じ） |
++| `lang` | `lang=en` | 日本語は `ja`、英語は `en`、簡体字中国語は `zh-CN`（既定）。リモコンも同じ |
++| `neckJoin` | `neckJoin=1` | 短い首の上端をあごの奥までつなぐ。首全体の絵があるモデル用。`bodyTwist.neckJoin` の指定を優先 |
+ | `hair` | `hair=0` | 髪を出さない（顔の確認用。指定しなければ髪を出す） |
+ | `ui` | `ui=0` | 操作パネルを出さない |
+ | `bg` | `bg=transparent` | 背景（`room`・`dark`・`white`・`green`・`transparent`） |
+@@ -217,7 +218,7 @@
+ | 場所 | 内容 |
+ |---|---|
+ | `index.html`、`js/avatar.js` | ビューアとエンジン |
+-| `js/locale.js` | ビューアとリモコンの簡体字中国語表示と言語の切り替え |
++| `js/locale.js`, `js/locale-en.js` | ビューアとリモコンの言語切り替え（簡体字中国語・日本語・英語） |
+ | `js/keyshape.js` | 目と口を、描いた絵（キーの形）の変形で動かす |
+ | `js/lipsync.js`・`js/liplook.js` | マイクの口パク（音の大きさと母音・口の形の選び方） |
+ | `js/hands.js`、`hands/<名前>/` | 手の身ぶりと、その絵（同梱は `kurage02` と `chiwa` の物） |
+diff --git a/README.en.md b/README.en.md
+--- a/README.en.md
++++ b/README.en.md
+@@ -25,7 +25,7 @@
+
+ **▶ Try it in the browser: <https://rotejin.github.io/Keshin2D/>** (no install; switch models with the selector at the top of the panel)
+
+-This local build defaults to Simplified Chinese for the control panel and remote. Add `lang=ja` for the Japanese labels shown below, e.g. `index.html?model=chiwa&lang=ja` or `remote.html?lang=ja`. Shortcuts, expression IDs, cues, saved values and exported field names are unchanged. The upstream demo, screenshots and model-building guides use Japanese.
++Choose **English** from the language menu at the top of the viewer or remote, or open `index.html?model=chiwa&lang=en` and `remote.html?lang=en`. The default is Simplified Chinese. Japanese is available with `lang=ja`. Shortcuts, expression IDs, cues, saved values and exported keys stay the same across languages. Original screenshots use Japanese.
+
+ ## What you need
+
+@@ -158,7 +158,8 @@
+ | Parameter | Example | Meaning |
+ |---|---|---|
+ | `model` | `model=chiwa` | The model to open (a folder name under `models/`; `kurage02` if omitted) |
+-| `lang` | `lang=ja` | Use Japanese instead of the default Simplified Chinese in the viewer or remote |
++| `lang` | `lang=en` | Use `en`, `ja` or `zh-CN` (default) in the viewer and remote |
++| `neckJoin` | `neckJoin=1` | Extend a short neck behind the jaw without moving the collar. Requires a complete neck layer. An explicit `bodyTwist.neckJoin` takes precedence |
+ | `hair` | `hair=0` | Hide the hair (for checking the face; shown by default) |
+ | `ui` | `ui=0` | Hide the control panel |
+ | `bg` | `bg=transparent` | Background (`room`, `dark`, `white`, `green`, `transparent`) |
+@@ -219,7 +220,7 @@
+ | Path | Contents |
+ |---|---|
+ | `index.html`, `js/avatar.js` | The viewer and the engine |
+-| `js/locale.js` | Simplified Chinese labels and language selection for the viewer and remote |
++| `js/locale.js`, `js/locale-en.js` | English, Japanese and Simplified Chinese labels and language picker |
+ | `js/keyshape.js` | Drives the eyes and the mouth by deforming drawn key shapes |
+ | `js/lipsync.js`, `js/liplook.js` | Microphone lip sync (volume and vowels, and how the mouth shape is picked) |
+ | `js/hands.js`, `hands/<name>/` | Hand gestures and their artwork (bundled for `kurage02` and `chiwa`) |
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,7 +25,7 @@
+
+ **▶ 在浏览器里试用：<https://rotejin.github.io/Keshin2D/>**（无需安装。可以在面板顶部的下拉框里切换模型）
+
+-**本地版的主面板和遥控器默认使用简体中文。** 在网址中加入 `lang=ja` 可切换到日语，如 `index.html?model=chiwa&lang=ja` 或 `remote.html?lang=ja`。快捷键、表情标识、遥控指令和导出字段保持原样，旧链接和保存的设置仍可用。上方在线演示、下方原版截图与制作文档使用日语。
++**本地版的主面板和遥控器默认使用简体中文。** 用顶部语言菜单切换到 English 或日本語，也可以在网址中加 `lang=en` 或 `lang=ja`。切换时页面会刷新，快捷键、表情标识、遥控指令和导出字段保持原样。上游在线演示和原版截图使用日语。
+
+ ## 需要什么
+
+@@ -158,7 +158,8 @@
+ | 参数 | 示例 | 内容 |
+ |---|---|---|
+ | `model` | `model=chiwa` | 要打开的模型（`models/` 里的文件夹名。不写则为 `kurage02`） |
+-| `lang` | `lang=ja` | 界面语言，默认简体中文。`ja` 使用日语，遥控器同样适用 |
++| `lang` | `lang=en` | 界面语言：`zh-CN` 简体中文（默认）、`en` 英语、`ja` 日语。遥控器同样适用 |
++| `neckJoin` | `neckJoin=1` | 将完整颈部图层的上沿延伸到下颌后方，保持衣领位置。模型里的 `bodyTwist.neckJoin` 优先 |
+ | `hair` | `hair=0` | 不显示头发（用于检查脸部。不指定则显示头发） |
+ | `ui` | `ui=0` | 不显示操作面板 |
+ | `bg` | `bg=transparent` | 背景（`room`、`dark`、`white`、`green`、`transparent`） |
+@@ -219,7 +220,7 @@
+ | 位置 | 内容 |
+ |---|---|
+ | `index.html`、`js/avatar.js` | 查看器和引擎 |
+-| `js/locale.js` | 主面板和遥控器的简体中文标签与语言选择 |
++| `js/locale.js`, `js/locale-en.js` | 简中、英语和日语界面及语言切换 |
+ | `js/keyshape.js` | 用画好的图（关键形状）的变形来驱动眼睛和嘴 |
+ | `js/lipsync.js`、`js/liplook.js` | 麦克风口型同步（音量和元音，以及嘴形的选择方式） |
+ | `js/hands.js`、`hands/<名称>/` | 手势及其图（附带的是 `kurage02` 和 `chiwa` 的） |
