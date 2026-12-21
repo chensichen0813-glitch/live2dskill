@@ -101,14 +101,19 @@ async function review() {
     type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1,
   });
   async function click(selector) {
-    const point = await read(`(() => {
-      const e = document.querySelector(${JSON.stringify(selector)});
-      if (!e) return;
-      e.scrollIntoView({ block:'nearest' });
-      const r = e.getBoundingClientRect(), x = r.x + r.width/2, y = r.y + r.height/2;
-      if (!r.width || !r.height || !e.contains(document.elementFromPoint(x, y))) return;
-      return [x,y];
-    })()`);
+    const point = await read(`new Promise(resolve => {
+      const start = performance.now();
+      const button = document.querySelector(${JSON.stringify(selector)});
+      if (!button) return resolve(null);
+      function visible() {
+        const r = button.getBoundingClientRect(), x = r.x + r.width/2, y = r.y + r.height/2;
+        if (r.width && r.height && button.contains(document.elementFromPoint(x,y))) return resolve([x,y]);
+        if (performance.now()-start > 3500) return resolve(null);
+        button.scrollIntoView({ block:'center', behavior:'instant' });
+        requestAnimationFrame(visible);
+      }
+      requestAnimationFrame(visible);
+    })`);
     assert(point, 'Button unavailable: ' + selector);
     await pointer('mousePressed', ...point);
     await pointer('mouseReleased', ...point);
@@ -169,7 +174,9 @@ async function review() {
   // Freeze the same nine poses exposed by the viewer's own direction pad.
   await click('#exprs button[data-name="通常"]');
   const preferences = '.sec[data-sec="prefs"]';
-  await click(preferences + ' > .sechead');
+  if (!await read('document.querySelector(' + JSON.stringify(preferences) + ').classList.contains("open")')) {
+    await click(preferences + ' > .sechead');
+  }
   report.directions = [];
   for (let i = 0; i < 9; ++i) {
     await click('#dirs button:nth-child(' + (i + 1) + ')');
